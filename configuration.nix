@@ -46,7 +46,7 @@ in
   fileSystems."/mnt/windows" = {
     device = "/dev/disk/by-label/OS";
     fsType = "ntfs3";
-    options = [ "rw" "uid=1000" "gid=100" "nofail" "x-systemd.device-timeout=5s" ];
+    options = [ "rw" "uid=1000" "gid=100" "nofail" "x-systemd.device-timeout=5s" "x-gvfs-show" "x-gvfs-name=Windows" ];
   };
 
   networking.networkmanager.enable = true;
