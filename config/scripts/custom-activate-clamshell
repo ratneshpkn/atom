@@ -1,0 +1,6 @@
+#!/bin/bash
+
+case "${1:-}" in
+    open|close) exec custom-lid-keep-awake "$1" ;;
+    *) echo "Invalid action. Use 'open' or 'close'." >&2; exit 2 ;;
+esac

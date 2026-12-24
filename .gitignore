@@ -1,0 +1,6 @@
+# Nix build outputs & editor backups
+result
+result-*
+*.backup
+
+.env

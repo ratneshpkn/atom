@@ -1,0 +1,191 @@
+{ config, lib, pkgs, flakeRoot, ... }:
+let
+  # Per-profile CPU power (mW) and Tctl temp limits for the G14 (Ryzen 7 6800HS):
+  # - quiet:       18W / 80°C
+  # - balanced:    30W / 85°C
+  # - performance: 45W / 90°C (+ 160W platform SmartShift ceiling on AC only)
+  applyLimits = pkgs.writeShellScript "g14-apply-limits" ''
+    AC_ONLINE=$(cat /sys/class/power_supply/AC0/online 2>/dev/null || cat /sys/class/power_supply/ACAD/online 2>/dev/null || echo 1)
+    PROFILE=$(cat /sys/firmware/acpi/platform_profile 2>/dev/null || echo balanced)
+    case "$PROFILE" in
+      quiet)
+        ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=18000 --fast-limit=18000 --slow-limit=18000 --tctl-temp=80 || true
+        ;;
+      performance)
+        ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=45000 --fast-limit=45000 --slow-limit=45000 --tctl-temp=90 || true
+        if [ "$AC_ONLINE" = "1" ]; then
+          for f in ppt_pl1_spl ppt_pl2_sppt ppt_fppt; do
+            [ -w "/sys/devices/platform/asus-nb-wmi/$f" ] && echo 45 > "/sys/devices/platform/asus-nb-wmi/$f" || true
+          done
+          [ -w /sys/devices/platform/asus-nb-wmi/ppt_platform_sppt ] && echo 160 > /sys/devices/platform/asus-nb-wmi/ppt_platform_sppt || true
+        fi
+        ;;
+      *)
+        ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=30000 --fast-limit=30000 --slow-limit=30000 --tctl-temp=85 || true
+        ;;
+    esac
+  '';
+in
+{
+  imports = [
+    /etc/nixos/hardware-configuration.nix
+  ];
+
+  networking.hostName = "g14";
+
+  # Hibernation: 32 GiB swapfile sized for hibernation-to-disk.
+  # resumeDevice is the root fs (where /var/lib/swapfile lives). resume_offset
+  # is the byte-position of the swapfile within that fs and is machine-local
+  # (it depends on where the kernel placed the file). install.sh recomputes
+  # it via `filefrag` on every rebuild and writes /etc/nixos/resume-offset.
+  # The conditional keeps a first-boot rebuild (before the swapfile exists)
+  # from breaking: no file -> no kernel param -> system still boots fine.
+  swapDevices = [
+    { device = "/var/lib/swapfile"; size = 24 * 1024; }
+  ];
+  boot.resumeDevice = config.fileSystems."/".device;
+  boot.kernelParams = [
+    "amdgpu.ppfeaturemask=0xffffffff"
+  ] ++ lib.optional (builtins.pathExists /etc/nixos/resume-offset)
+    "resume_offset=${builtins.readFile /etc/nixos/resume-offset}";
+
+
+  services.asusd.enable = true;
+  services.supergfxd.enable = true;
+  services.lact.enable = true;
+
+  # asusctl 6.3.7 sets ReadWritePaths=/etc/asusd/ with ProtectSystem=strict,
+  # causing systemd to fail with 226/NAMESPACE if /etc/asusd doesn't exist yet.
+  systemd.tmpfiles.rules = [
+    "d /etc/asusd 0755 root root -"
+  ];
+
+  # 2022 ROG Zephyrus G14 (GA402RJ): All-AMD (Radeon 680M iGPU + RX 6700S dGPU).
+  # Uses open-source amdgpu kernel driver + Mesa RADV Vulkan.
+  services.xserver.videoDrivers = [ "amdgpu" ];
+
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true;
+  };
+
+  # supergfxd's upstream unit declares Before=display-manager.service, which
+  # races the display stack at boot when the system comes up in Integrated
+  # mode and can freeze the console. A short ExecStartPre lets DM init settle
+  # before supergfxd tries to detach the dGPU. Replaces the arch-era
+  # /etc/systemd/system/supergfxd.service.d/delay-start.conf drop-in.
+  systemd.services.supergfxd.serviceConfig.ExecStartPre =
+    "${pkgs.coreutils}/bin/sleep 5";
+
+  # G14 wakes from suspend with the dGPU re-attached even when supergfxd is
+  # set to Integrated. Bounce Vfio -> Integrated to power it back off.
+  # No-op when we're already in Hybrid (the user wants the dGPU live).
+  # Replaces the arch-era /usr/lib/systemd/system-sleep/force-igpu script.
+  powerManagement.resumeCommands = ''
+    ${applyLimits}
+    if [ "$(${pkgs.supergfxctl}/bin/supergfxctl -g)" = "Integrated" ]; then
+      ${pkgs.coreutils}/bin/sleep 4
+      ${pkgs.supergfxctl}/bin/supergfxctl -m Vfio || true
+      ${pkgs.coreutils}/bin/sleep 1
+      ${pkgs.supergfxctl}/bin/supergfxctl -m Integrated || true
+    fi
+  '';
+
+  # Tiny privileged helper so the rofi toggle can flip the supergfxd mode
+  # without a sudo password prompt — rofi has no tty for sudo to prompt on,
+  # so a direct `sudo sed` fails silently and the toggle appears to do
+  # nothing. NOPASSWD is restricted to this one wrapper, which itself
+  # whitelists only Hybrid/Integrated, so the user can't sudo arbitrary sed.
+  environment.etc."gpu-set-mode" = {
+    source = pkgs.writeShellScript "gpu-set-mode" ''
+      set -eu
+      case "''${1:-}" in
+        Hybrid|Integrated) ;;
+        *) echo "usage: gpu-set-mode {Hybrid|Integrated}" >&2; exit 1 ;;
+      esac
+      ${pkgs.gnused}/bin/sed -i \
+        "s/\"mode\": \".*\"/\"mode\": \"$1\"/" /etc/supergfxd.conf
+    '';
+  };
+
+  security.sudo.extraRules = [{
+    users = [ "r" ];
+    commands = [{
+      command = "/etc/gpu-set-mode";
+      options = [ "NOPASSWD" ];
+    }];
+  }];
+
+  # Note: Ryzen 7 6800HS has hardware-locked Curve Optimizer registers, so
+  # ryzen_smu / cpu-undervolt service is omitted.
+  #
+  # Automatic AC vs Battery tuning (G-Helper equivalent):
+  # - Battery (DC): power-saver profile + CPU Boost OFF (cool, silent, 6-8W idle)
+  # - Plugged in (AC): balanced profile + CPU Boost ON (full SmartShift gaming perf)
+  # - Battery charge limit: 85%
+  systemd.services.g14-power-tune = {
+    description = "Apply 2022 G14 battery charge limit (85%) and AC/DC CPU boost policy";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "asusd.service" "power-profiles-daemon.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = pkgs.writeShellScript "g14-power-tune" ''
+        ${pkgs.asusctl}/bin/asusctl -c 85 || true
+        AC_ONLINE=$(cat /sys/class/power_supply/AC0/online 2>/dev/null || cat /sys/class/power_supply/ACAD/online 2>/dev/null || echo 1)
+        if [ "$AC_ONLINE" = "0" ]; then
+          echo 0 > /sys/devices/system/cpu/cpufreq/boost 2>/dev/null || true
+          ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set power-saver || true
+        else
+          echo 1 > /sys/devices/system/cpu/cpufreq/boost 2>/dev/null || true
+          ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set balanced || true
+        fi
+        ${applyLimits}
+      '';
+    };
+  };
+
+  # Re-apply the 45W / 90°C CPU limits and 160W AC platform TDP whenever the
+  # active power profile changes (rofi, powerprofilesctl, asusctl, hotkeys),
+  # since firmware/SMU profile switches reset these values back to defaults.
+  systemd.services.g14-power-profile-watch = {
+    description = "Re-apply G14 45W/90C CPU and 160W platform limits on profile changes";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "dbus.service" "power-profiles-daemon.service" ];
+    serviceConfig = {
+      Restart = "always";
+      RestartSec = 2;
+      ExecStart = pkgs.writeShellScript "g14-power-profile-watch" ''
+        ${pkgs.dbus}/bin/dbus-monitor --system \
+          "type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',path='/org/freedesktop/UPower/PowerProfiles'" \
+        | while read -r line; do
+          case "$line" in
+            *"ActiveProfile"*)
+              ${pkgs.coreutils}/bin/sleep 1
+              ${applyLimits}
+              ;;
+          esac
+        done
+      '';
+    };
+  };
+
+  services.udev.extraRules = ''
+    SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ATTR{online}=="0", RUN+="${pkgs.bash}/bin/bash -c 'echo 0 > /sys/devices/system/cpu/cpufreq/boost; ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set power-saver'"
+    SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ATTR{online}=="1", RUN+="${pkgs.bash}/bin/bash -c 'echo 1 > /sys/devices/system/cpu/cpufreq/boost; ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set balanced; ${applyLimits}'"
+    # Keep ASUS ROG Azoth 2.4GHz wireless receiver (0b05:1a85) awake (prevents USB autosuspend dropouts)
+    ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0b05", ATTR{idProduct}=="1a85", TEST=="power/control", ATTR{power/control}="on"
+  '';
+
+  environment.systemPackages = with pkgs; [
+    asusctl
+    supergfxctl
+    ryzenadj
+    lact
+    mangohud
+  ];
+
+  home-manager.users.r = { config, ... }: {
+    xdg.configFile."rog".source =
+      config.lib.file.mkOutOfStoreSymlink "${flakeRoot}/devices/g14/rog";
+  };
+}

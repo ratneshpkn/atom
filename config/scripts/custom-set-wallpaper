@@ -1,0 +1,43 @@
+#!/bin/bash
+
+WALLPAPER_PATH="$1"
+
+getabsolutePath() {
+    echo "$(cd "$(dirname "$1")"; pwd)/$(basename "$1")"
+}
+
+
+if [ -z "$WALLPAPER_PATH" ]; then
+    echo "Usage: custom-set-wallpaper /path/to/new/wallpaper.jpg"
+    exit 1
+fi
+
+if [ ! -f "$WALLPAPER_PATH" ]; then
+    echo "Error: File '$WALLPAPER_PATH' does not exist."
+    exit 1
+fi
+
+NEW_WALLPAPER_PATH=$(getabsolutePath "$WALLPAPER_PATH")
+THEME_DIR="$HOME/.config/atom/theme"
+WALLPAPER_FILE="$THEME_DIR/currentwallpaper.png"
+mkdir -p "$THEME_DIR"
+
+tmp="$(mktemp "$THEME_DIR/.currentwallpaper.XXXXXX.png")"
+if ! magick "$NEW_WALLPAPER_PATH" "PNG:$tmp"; then
+    rm -f "$tmp"
+    echo "Error: failed to convert wallpaper." >&2
+    exit 1
+fi
+if ! mv -f -- "$tmp" "$WALLPAPER_FILE"; then
+    rm -f "$tmp"
+    echo "Error: failed to replace current wallpaper." >&2
+    exit 1
+fi
+
+pkill -x swaybg
+setsid uwsm-app -- swaybg -i "$WALLPAPER_FILE" -m fill >/dev/null 2>&1 &
+
+SDDM_BG_DIR="/var/lib/sddm-backgrounds"
+if [ -w "$SDDM_BG_DIR" ]; then
+    cp "$WALLPAPER_FILE" "$SDDM_BG_DIR/current.png"
+fi

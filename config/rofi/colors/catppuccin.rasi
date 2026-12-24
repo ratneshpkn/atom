@@ -1,0 +1,15 @@
+/* Catppuccin Mocha blend — minimal dark glass */
+* {
+    background:       #1a181bc4;  /* blended Velvet glass */
+    background-alt:   #f0ece90f;  /* subtle translucent input */
+    surface-selected: #e5383b24;  /* restrained crimson tint */
+    border-color:     #f0ece91f;  /* hairline glass border */
+    border-accent:    #e5383b75;  /* brand crimson focus/selection edge */
+    foreground:       #f0ece9ff;  /* warm Mocha text */
+    foreground-muted: #c8c3c299;  /* muted subtext */
+    selected:         #e5383b24;
+    active:           #e5383bff;  /* brand crimson */
+    accent-light:     #f14e51ff;
+    accent-secondary: #cba6f7ff;  /* Mocha mauve (available for highlights) */
+    urgent:           #ba181bff;  /* deep crimson */
+}

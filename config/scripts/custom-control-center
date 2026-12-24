@@ -1,0 +1,255 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cmd="${1:-status}"
+shift || true
+
+get_audio_json() {
+    local vol_line vol_pct muted
+    vol_line="$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || echo 'Volume: 0.00')"
+    vol_pct="$(awk '{printf "%d", ($2 * 100) + 0.5}' <<< "$vol_line")"
+    muted="false"
+    [[ "$vol_line" == *"[MUTED]"* ]] && muted="true"
+
+    local sinks_json
+    sinks_json="$(wpctl status 2>/dev/null | awk '
+        /^Audio/ { in_audio=1; next }
+        /^[A-Z]/ && !/^Audio/ { in_audio=0 }
+        in_audio && /Sinks:/ { in_sinks=1; next }
+        in_audio && in_sinks && /Sources:|Filters:|Streams:/ { in_sinks=0 }
+        in_audio && in_sinks {
+            line = $0
+            sub(/^[[:space:]│├└─]+/, "", line)
+            if (line == "") next
+            active = "false"
+            if (substr(line, 1, 1) == "*") {
+                active = "true"
+                sub(/^\*[[:space:]]*/, "", line)
+            }
+            if (match(line, /^([0-9]+)\.[[:space:]]+(.+)$/, m)) {
+                id = m[1]
+                name = m[2]
+                sub(/[[:space:]]*\[vol:.*\][[:space:]]*$/, "", name)
+                printf "%s\t%s\t%s\n", id, active, name
+            }
+        }
+    ' | jq -R -s '
+        split("\n") | map(select(length > 0)) | map(
+            split("\t") | {
+                id: (.[0] | tonumber),
+                active: (.[1] == "true"),
+                name: .[2]
+            }
+        )
+    ')"
+
+    local active_name
+    active_name="$(jq -r '(.[] | select(.active) | .name) // "No output"' <<< "$sinks_json")"
+
+    jq -n \
+        --argjson volume "${vol_pct:-0}" \
+        --argjson muted "$muted" \
+        --arg activeName "$active_name" \
+        --argjson sinks "$sinks_json" \
+        '{ volume: $volume, muted: $muted, activeName: $activeName, sinks: $sinks }'
+}
+
+get_wifi_json() {
+    local radio active_line ssid signal
+    radio="$(nmcli -t -f WIFI g 2>/dev/null || echo 'disabled')"
+    local enabled="false"
+    [[ "$radio" == "enabled" ]] && enabled="true"
+
+    ssid=""
+    signal=0
+    if [[ "$enabled" == "true" ]]; then
+        active_line="$(nmcli -t -f ACTIVE,SIGNAL,SSID dev wifi list --rescan no 2>/dev/null | grep '^yes:' | head -n 1 || true)"
+        if [[ -n "$active_line" ]]; then
+            signal="$(cut -d: -f2 <<< "$active_line")"
+            ssid="$(cut -d: -f3- <<< "$active_line" | sed 's/\\:/:/g')"
+        fi
+    fi
+
+    jq -n \
+        --argjson enabled "$enabled" \
+        --arg ssid "$ssid" \
+        --argjson signal "${signal:-0}" \
+        '{ enabled: $enabled, ssid: $ssid, signal: $signal }'
+}
+
+get_wifi_list_json() {
+    local rescan="${1:-no}"
+    local saved_profiles
+    saved_profiles="$(nmcli -t -f NAME con show 2>/dev/null || true)"
+
+    nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID dev wifi list --rescan "$rescan" 2>/dev/null \
+        | sort -t: -k1,1r -k2,2nr \
+        | awk -F: '$4 != "" && !seen[$4]++' \
+        | head -n 15 \
+        | while IFS=: read -r in_use sig sec ssid; do
+            ssid="${ssid//\\:/:}"
+            active="false"
+            [[ "$in_use" == "*" ]] && active="true"
+            secured="false"
+            [[ -n "$sec" && "$sec" != "--" ]] && secured="true"
+            saved="false"
+            if grep -Fxq "$ssid" <<< "$saved_profiles"; then
+                saved="true"
+            fi
+            printf '%s\t%s\t%s\t%s\t%s\n' "$ssid" "${sig:-0}" "$secured" "$active" "$saved"
+        done \
+        | jq -R -s '
+            split("\n") | map(select(length > 0)) | map(
+                split("\t") | {
+                    ssid: .[0],
+                    signal: (.[1] | tonumber),
+                    secured: (.[2] == "true"),
+                    active: (.[3] == "true"),
+                    saved: (.[4] == "true")
+                }
+            )
+        '
+}
+
+get_bt_json() {
+    local powered="false"
+    if busctl get-property org.bluez /org/bluez/hci0 org.bluez.Adapter1 Powered 2>/dev/null | grep -q 'true'; then
+        powered="true"
+    fi
+
+    local devices_json="[]"
+    if [[ "$powered" == "true" ]]; then
+        local bt_out connected_macs
+        bt_out="$(printf 'devices Paired\ndevices Connected\nquit\n' | timeout 2 bluetoothctl 2>/dev/null | tr -d '\r' || true)"
+        connected_macs="$(awk '/devices Connected/{f=1;next} /\[.*\]#/{f=0} f && /^Device /{print $2}' <<< "$bt_out")"
+        devices_json="$(awk '/devices Paired/{f=1;next} /\[.*\]#/{f=0} f && /^Device /{$1=""; sub(/^ /,""); print}' <<< "$bt_out" | while read -r mac name; do
+            [[ -z "$mac" ]] && continue
+            is_conn="false"
+            if grep -Fxq "$mac" <<< "$connected_macs"; then
+                is_conn="true"
+            fi
+            printf '%s\t%s\t%s\n' "$mac" "$is_conn" "$name"
+        done | jq -R -s '
+            split("\n") | map(select(length > 0)) | map(
+                split("\t") | {
+                    mac: .[0],
+                    connected: (.[1] == "true"),
+                    name: .[2]
+                }
+            ) | sort_by(.connected | not)
+        ')"
+    fi
+
+    local connected_name
+    connected_name="$(jq -r '(.[] | select(.connected) | .name) // ""' <<< "$devices_json" | head -n 1)"
+
+    jq -n \
+        --argjson powered "$powered" \
+        --arg connectedName "$connected_name" \
+        --argjson devices "$devices_json" \
+        '{ powered: $powered, connectedName: $connectedName, devices: $devices }'
+}
+
+get_power_json() {
+    local profile keep_awake
+    profile="$(powerprofilesctl get 2>/dev/null || echo 'balanced')"
+    keep_awake="false"
+    if custom-lid-keep-awake status >/dev/null 2>&1; then
+        keep_awake="true"
+    fi
+    jq -n \
+        --arg profile "$profile" \
+        --argjson keepAwake "$keep_awake" \
+        '{ profile: $profile, keepAwake: $keepAwake }'
+}
+
+case "$cmd" in
+    status)
+        jq -n \
+            --argjson audio "$(get_audio_json)" \
+            --argjson wifi "$(get_wifi_json)" \
+            --argjson bluetooth "$(get_bt_json)" \
+            --argjson power "$(get_power_json)" \
+            '{ audio: $audio, wifi: $wifi, bluetooth: $bluetooth, power: $power }'
+        ;;
+    wifi-list)
+        get_wifi_list_json no
+        ;;
+    wifi-scan)
+        get_wifi_list_json yes
+        ;;
+    set-volume)
+        pct="${1:-50}"
+        wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ "${pct}%"
+        ;;
+    toggle-mute)
+        wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+        ;;
+    set-sink)
+        sink_id="${1:?sink id required}"
+        wpctl set-default "$sink_id"
+        ;;
+    wifi-toggle)
+        if [[ "$(nmcli -t -f WIFI g 2>/dev/null)" == "enabled" ]]; then
+            nmcli radio wifi off
+        else
+            nmcli radio wifi on
+        fi
+        ;;
+    wifi-connect)
+        ssid="${1:?ssid required}"
+        if nmcli -t -f NAME con show 2>/dev/null | grep -Fxq "$ssid"; then
+            nmcli con up id "$ssid"
+        else
+            nmcli dev wifi connect "$ssid"
+        fi
+        ;;
+    wifi-connect-password)
+        ssid="${1:?ssid required}"
+        pass="$(rofi -dmenu -password -p "Password" \
+            -theme-str "textbox-prompt-colon {str: '󰌾';}" \
+            -theme-str "entry {placeholder: 'Password for ${ssid}';}" \
+            -theme-str "listview {lines: 0;}" \
+            -theme "$HOME/.config/rofi/common/generic.rasi")" || exit 0
+        [[ -z "$pass" ]] && exit 0
+        nmcli dev wifi connect "$ssid" password "$pass"
+        ;;
+    wifi-disconnect)
+        ssid="${1:?ssid required}"
+        nmcli con down id "$ssid"
+        ;;
+    bt-toggle)
+        if timeout 2 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then
+            bluetoothctl power off
+        else
+            bluetoothctl power on
+        fi
+        ;;
+    bt-connect)
+        mac="${1:?mac required}"
+        timeout 12 bluetoothctl connect "$mac"
+        ;;
+    bt-disconnect)
+        mac="${1:?mac required}"
+        timeout 8 bluetoothctl disconnect "$mac"
+        ;;
+    power-cycle)
+        cur="$(powerprofilesctl get 2>/dev/null || echo 'balanced')"
+        case "$cur" in
+            power-saver) next="balanced" ;;
+            balanced)    next="performance" ;;
+            *)           next="power-saver" ;;
+        esac
+        powerprofilesctl set "$next"
+        ;;
+    power-set)
+        powerprofilesctl set "${1:?profile required}"
+        ;;
+    keep-awake-toggle)
+        custom-lid-keep-awake toggle
+        ;;
+    *)
+        echo "Unknown command: $cmd" >&2
+        exit 1
+        ;;
+esac
