@@ -36,6 +36,8 @@ in
   
   # 6.18 LTS: MT7922 BT fix e3ac0d9f1a20 needs >= 6.18.33; 26.05 ships 6.18.44.
   boot.kernelPackages = pkgs.linuxPackages_6_18;
+  # Kernel-level Windows NT thread sync for GE-Proton 11+ (lower CPU overhead & better 1% lows).
+  boot.kernelModules = [ "ntsync" ];
   hardware.enableRedistributableFirmware = true;
 
   boot.kernelParams = [
@@ -170,7 +172,13 @@ in
   virtualisation.docker.enable = true;
 
   # Gaming stack (Gamemode; Lutris + Heroic + ProtonUp-Qt in systemPackages)
-  programs.gamemode.enable = true;
+  programs.gamemode = {
+    enable = true;
+    settings.general = {
+      renice = 10;
+      inhibit_screensaver = 1;
+    };
+  };
   services.udisks2 = {
     enable = true;
     # kernel ntfs3 fails (fsconfig ENOENT) on this kernel; use ntfs-3g (FUSE) first
