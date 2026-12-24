@@ -34,6 +34,7 @@ window {
     border-color:               @border-color;
     background-color:           @background;
     cursor:                     "default";
+    children:                   [ "mainbox" ];
 }
 
 mainbox {
@@ -41,6 +42,7 @@ mainbox {
     spacing:                    10px;
     margin:                     0px;
     padding:                    14px;
+    border:                     0px;
     background-color:           transparent;
     children:                   [ "inputbar", "listview" ];
 }
@@ -86,7 +88,7 @@ listview {
     scrollbar:                  false;
     layout:                     vertical;
     reverse:                    false;
-    fixed-height:               false;
+    fixed-height:               true;
     fixed-columns:              true;
 
     spacing:                    4px;
