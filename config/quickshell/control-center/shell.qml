@@ -9,17 +9,17 @@ import Quickshell.Wayland
 ShellRoot {
     id: root
 
-    // Catppuccin Mocha blended dark glass tokens
-    readonly property color colBg:          "#e81a181b"
-    readonly property color colSurface:     "#14f0ece9"
-    readonly property color colSurfaceHov:  "#20f0ece9"
-    readonly property color colBorder:      "#22f0ece9"
-    readonly property color colAccent:      "#e5383b"
-    readonly property color colAccentLight: "#f14e51"
-    readonly property color colAccentTint:  "#28e5383b"
-    readonly property color colAccentEdge:  "#78e5383b"
-    readonly property color colText:        "#f0ece9"
-    readonly property color colMuted:       "#99c8c3c2"
+    // Velvet (Catppuccin Mocha) dark glass tokens
+    readonly property color colBg:          "#e815171d"
+    readonly property color colSurface:     "#14f3f1f5"
+    readonly property color colSurfaceHov:  "#20f3f1f5"
+    readonly property color colBorder:      "#22f3f1f5"
+    readonly property color colAccent:      "#7f5af0"
+    readonly property color colAccentLight: "#cba6f7"
+    readonly property color colAccentTint:  "#2e6d28d9"
+    readonly property color colAccentEdge:  "#807f5af0"
+    readonly property color colText:        "#f3f1f5"
+    readonly property color colMuted:       "#99a7abc0"
     readonly property color colSuccess:       "#a6e3a1"
     readonly property color colWarning:      "#f9e2af"
     readonly property color colInfo:        "#89b4fa"
@@ -833,7 +833,7 @@ ShellRoot {
                                         width: volSlider.availableWidth
                                         height: 4
                                         radius: 2
-                                        color: "#33f0ece9"
+                                        color: "#33f3f1f5"
 
                                         Rectangle {
                                             width: volSlider.visualPosition * parent.width
@@ -1099,7 +1099,7 @@ ShellRoot {
                                             width: brightnessSlider.availableWidth
                                             height: 4
                                             radius: 2
-                                            color: "#33f0ece9"
+                                            color: "#33f3f1f5"
 
                                             Rectangle {
                                                 width: brightnessSlider.visualPosition * parent.width

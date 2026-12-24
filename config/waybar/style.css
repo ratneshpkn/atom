@@ -1,5 +1,8 @@
-@define-color foreground #cdd6f4;
-@define-color background #181824;
+@define-color foreground #f3f1f5;
+@define-color background #15171d;
+@define-color surface    #1d2029;
+@define-color accent     #7f5af0;
+@define-color mauve      #cba6f7;
 
 * {
   background-color: @background;
@@ -25,10 +28,15 @@
   padding: 0 6px;
   margin: 0 1.5px;
   min-width: 9px;
+  color: @foreground;
+}
+
+#workspaces button.active {
+  color: @accent;
 }
 
 #workspaces button.empty {
-  opacity: 0.5;
+  opacity: 0.45;
 }
 
 #cpu,
@@ -86,5 +94,5 @@ tooltip {
 }
 
 #custom-screenrecording-indicator.active {
-  color: #a55555;
+  color: #f38ba8;
 }

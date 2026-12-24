@@ -9,6 +9,55 @@
     TERMINAL = "ghostty";
     EDITOR   = "vim";
     XCOMPOSEFILE = "$HOME/.XCompose";
+    FZF_DEFAULT_OPTS = "--color=bg+:#1d2029,bg:#15171d,spinner:#cba6f7,hl:#cba6f7,fg:#f3f1f5,header:#89b4fa,info:#7f5af0,pointer:#cba6f7,marker:#a6e3a1,fg+:#f3f1f5,prompt:#7f5af0,hl+:#cba6f7,border:#2e3242";
+  };
+
+  gtk = let
+    velvetCss = ''
+      /* Velvet (Catppuccin Mocha) */
+      @define-color accent_color #cba6f7;
+      @define-color accent_bg_color #6d28d9;
+      @define-color accent_fg_color #ffffff;
+      @define-color destructive_color #f38ba8;
+      @define-color destructive_bg_color #9e1828;
+      @define-color destructive_fg_color #ffffff;
+      @define-color success_color #a6e3a1;
+      @define-color warning_color #f9e2af;
+      @define-color error_color #f38ba8;
+      @define-color window_bg_color #15171d;
+      @define-color window_fg_color #f3f1f5;
+      @define-color view_bg_color #101218;
+      @define-color view_fg_color #f3f1f5;
+      @define-color headerbar_bg_color #101218;
+      @define-color headerbar_fg_color #f3f1f5;
+      @define-color headerbar_border_color #2e3242;
+      @define-color card_bg_color #1d2029;
+      @define-color card_fg_color #f3f1f5;
+      @define-color popover_bg_color #1d2029;
+      @define-color popover_fg_color #f3f1f5;
+      @define-color sidebar_bg_color #101218;
+      @define-color sidebar_fg_color #f3f1f5;
+      @define-color secondary_sidebar_bg_color #15171d;
+      @define-color secondary_sidebar_fg_color #a7abc0;
+    '';
+  in {
+    enable = true;
+    gtk3.extraConfig = {
+      gtk-application-prefer-dark-theme = 1;
+      gtk-theme-name = "Adwaita-dark";
+    };
+    gtk4.extraConfig = {
+      gtk-application-prefer-dark-theme = 1;
+      gtk-theme-name = "Adwaita-dark";
+    };
+    gtk3.extraCss = velvetCss;
+    gtk4.extraCss = velvetCss;
+  };
+
+  # Tell xdg-desktop-portal, browsers (Chrome/Brave/Firefox), Electron & GTK4 apps to prefer dark mode
+  dconf.settings."org/gnome/desktop/interface" = {
+    color-scheme = "prefer-dark";
+    gtk-theme = "Adwaita-dark";
   };
 
   home.pointerCursor = {
@@ -31,6 +80,9 @@
     quickshell
     swaynotificationcenter
     rofi
+    fuzzel
+    walker
+    elephant
 
     # clipboard + screenshot pipeline
     wl-clipboard
@@ -139,7 +191,7 @@
     repoLink = name:
       config.lib.file.mkOutOfStoreSymlink "${flakeRoot}/config/${name}";
   in lib.genAttrs
-    [ "hypr" "waybar" "quickshell" "rofi" "swaync" "scripts" "uwsm" ]
+    [ "hypr" "waybar" "quickshell" "rofi" "fuzzel" "walker" "swaync" "scripts" "uwsm" ]
     (name: { source = repoLink name; });
 
   programs.zsh = {
@@ -153,44 +205,44 @@
     '';
   };
 
-  # Starship prompt inspired by a Windows Oh My Posh theme.
+  # Starship prompt styled in Velvet (Catppuccin Mocha)
   programs.starship = {
     enable = true;
     enableZshIntegration = true;
     settings = {
       add_newline = false;
-      format = "[](#9A348E)$directory[](fg:#9A348E bg:#b1c9d6)$git_branch$git_status[](fg:#b1c9d6) ";
+      format = "[](#6d28d9)$directory[](fg:#6d28d9 bg:#1d2029)$git_branch$git_status[](fg:#1d2029) ";
       right_format = "$nodejs";
 
       directory = {
-        style = "fg:#FFFFFF bg:#9A348E";
+        style = "fg:#f3f1f5 bg:#6d28d9";
         format = "[$path]($style)";
         truncation_length = 1;
         truncate_to_repo = false;
       };
 
       git_branch = {
-        style = "fg:#33658A bg:#b1c9d6";
+        style = "fg:#b4befe bg:#1d2029";
         symbol = "";
         format = "[ $branch]($style)";
       };
 
       git_status = {
-        style = "fg:#CC3802 bg:#b1c9d6";
+        style = "fg:#f9e2af bg:#1d2029";
         format = "([$all_status$ahead_behind]($style))";
-        ahead = "[ ⇡\${count}](fg:#33658A bg:#b1c9d6)";
-        behind = "[ ⇣\${count}](fg:#33658A bg:#b1c9d6)";
-        staged = "[ +\${count}](fg:#048084 bg:#b1c9d6)";
-        modified = "[ ~\${count}](fg:#CC3802 bg:#b1c9d6)";
-        untracked = "[ ?\${count}](fg:#CC3802 bg:#b1c9d6)";
-        deleted = "[ ✘\${count}](fg:#CC3802 bg:#b1c9d6)";
-        stashed = "[ \$\${count}](fg:#DA627D bg:#b1c9d6)";
+        ahead = "[ ⇡\${count}](fg:#89b4fa bg:#1d2029)";
+        behind = "[ ⇣\${count}](fg:#89b4fa bg:#1d2029)";
+        staged = "[ +\${count}](fg:#a6e3a1 bg:#1d2029)";
+        modified = "[ ~\${count}](fg:#f9e2af bg:#1d2029)";
+        untracked = "[ ?\${count}](fg:#cba6f7 bg:#1d2029)";
+        deleted = "[ ✘\${count}](fg:#f38ba8 bg:#1d2029)";
+        stashed = "[ \$\${count}](fg:#881b56 bg:#1d2029)";
       };
 
       nodejs = {
-        style = "fg:#FFFFFF bg:#FCA17D";
+        style = "fg:#15171d bg:#fab387";
         symbol = " ";
-        format = "[](fg:#FCA17D)[$symbol$version]($style)[](fg:#FCA17D)";
+        format = "[](fg:#fab387)[$symbol$version]($style)[](fg:#fab387)";
       };
 
     };

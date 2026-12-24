@@ -13,6 +13,34 @@ let
       runHook postInstall
     '';
   };
+
+  grub-theme-velvet = pkgs.stdenvNoCC.mkDerivation {
+    pname = "grub-theme-velvet";
+    version = "1.0.0";
+    src = pkgs.catppuccin-grub;
+    nativeBuildInputs = [ pkgs.imagemagick ];
+    dontBuild = true;
+    installPhase = ''
+      runHook preInstall
+      mkdir -p $out
+      cp -r $src/. $out/
+      chmod -R u+w $out
+
+      # Recolor background to Velvet charcoal (#15171d) and selection pill to deep purple (#6d28d9).
+      # Force PNG24/PNG32 (truecolor) because GRUB2's PNG reader does not support indexed/palette PNGs.
+      magick -size 640x480 xc:"#15171d" PNG24:$out/background.png
+      for f in select_w.png select_c.png select_e.png; do
+        magick $out/$f -fill "#6d28d9" -colorize 100 PNG32:$out/$f
+      done
+
+      substituteInPlace $out/theme.txt \
+        --replace-fail '#1E1E2E' '#15171d' \
+        --replace-fail 'selected_item_color = "#CDD6F4"' 'selected_item_color = "#ffffff"' \
+        --replace-fail 'item_color = "#CDD6F4"' 'item_color = "#a7abc0"' \
+        --replace-fail '  color = "#CDD6F4"' '  color = "#9ea3b8"'
+      runHook postInstall
+    '';
+  };
 in
 {
   # Machine-specific bits (hardware-configuration import, hostName, swap +
@@ -26,7 +54,7 @@ in
     useOSProber = true;
     configurationLimit = 3;
     gfxmodeEfi = "1920x1200";
-    theme = pkgs.catppuccin-grub;
+    theme = grub-theme-velvet;
   };
   boot.loader.efi = {
     canTouchEfiVariables = true;

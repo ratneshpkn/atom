@@ -4,7 +4,7 @@ import QtQuick.Effects
 
 Rectangle {
     id: root
-    color: "#161a1d"
+    color: "#15171d"
     width: 1920
     height: 1080
 
@@ -48,22 +48,11 @@ Rectangle {
         autoPaddingEnabled: false
     }
 
-    // Warm Velvet glass scrim (Catppuccin Mocha)
+    // Velvet glass scrim (plain background over wallpaper)
     Rectangle {
         anchors.fill: parent
-        color: "#1a181b"
-        opacity: 0.48
-    }
-
-    // Subtle geometric accent glow (echoes Velvet rotated canvas style)
-    Rectangle {
-        width: parent.width * 0.42
-        height: parent.height * 0.95
-        rotation: -14
-        x: -parent.width * 0.22
-        y: parent.height * 0.12
-        color: "#e5383b"
-        opacity: 0.06
+        color: "#15171d"
+        opacity: 0.50
     }
 
     // Centered clock + frosted login card
@@ -84,68 +73,88 @@ Rectangle {
                 Text {
                     id: hourLabel
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 78
-                    font.weight: Font.Light
-                    font.letterSpacing: 2
-                    color: "#f0ece9"
+                    font.pixelSize: 104
+                    font.weight: Font.ExtraBold
+                    font.letterSpacing: -2
+                    color: "#f3f1f5"
                     text: Qt.formatDateTime(new Date(), "HH")
                 }
 
                 Text {
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 78
+                    font.pixelSize: 104
                     font.weight: Font.Light
-                    color: "#e5383b"
+                    color: "#9e1828"
                     text: ":"
                 }
 
                 Text {
                     id: minuteLabel
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 78
-                    font.weight: Font.Light
-                    font.letterSpacing: 2
-                    color: "#c8c3c2"
+                    font.pixelSize: 104
+                    font.weight: Font.Thin
+                    font.letterSpacing: -1
+                    color: "#9ea3b8"
                     text: Qt.formatDateTime(new Date(), "mm")
                 }
+            }
+
+            // Accent gradient divider under clock
+            Rectangle {
+                width: 96
+                height: 2
+                radius: 1
+                anchors.horizontalCenter: parent.horizontalCenter
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "#6d28d9" }
+                    GradientStop { position: 0.55; color: "#881b56" }
+                    GradientStop { position: 1.0; color: "#9e1828" }
+                }
+                opacity: 0.95
             }
 
             Text {
                 id: dateLabel
                 anchors.horizontalCenter: parent.horizontalCenter
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 14
-                font.weight: Font.Normal
-                font.letterSpacing: 1.4
-                color: Qt.rgba(213 / 255, 211 / 255, 208 / 255, 0.62)
+                font.pixelSize: 13
+                font.weight: Font.Light
+                font.letterSpacing: 3.2
+                color: Qt.rgba(158 / 255, 163 / 255, 184 / 255, 0.72)
                 text: Qt.formatDateTime(new Date(), "dddd · dd MMMM").toUpperCase()
             }
         }
 
-        // Frosted glass card (blended #1a181b translucent)
+        // Frosted glass card (Velvet #15171d translucent)
         Rectangle {
             id: loginCard
             width: 324
             height: failLabel.visible ? 168 : 144
             radius: 8
-            color: Qt.rgba(26 / 255, 24 / 255, 27 / 255, 0.68)
+            color: Qt.rgba(21 / 255, 23 / 255, 29 / 255, 0.72)
             border.width: 1
-            border.color: Qt.rgba(240 / 255, 236 / 255, 233 / 255, 0.12)
+            border.color: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.12)
             anchors.horizontalCenter: parent.horizontalCenter
 
             Behavior on height {
                 NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
             }
 
-            // Subtle top crimson hairline accent
+            // Subtle top accent hairline gradient
             Rectangle {
-                width: 48
+                width: 64
                 height: 2
                 radius: 1
-                color: "#e5383b"
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "#6d28d9" }
+                    GradientStop { position: 0.55; color: "#881b56" }
+                    GradientStop { position: 1.0; color: "#9e1828" }
+                }
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
-                opacity: 0.9
+                opacity: 0.95
             }
 
             Column {
@@ -174,10 +183,10 @@ Rectangle {
                     color: Qt.rgba(245 / 255, 243 / 255, 240 / 255, 0.06)
                     border.width: 1
                     border.color: root.failCount > 0 && passwordInput.text.length === 0
-                        ? "#e5383b"
+                        ? "#9e1828"
                         : passwordInput.activeFocus
-                            ? Qt.rgba(229 / 255, 56 / 255, 59 / 255, 0.55)
-                            : Qt.rgba(245 / 255, 243 / 255, 240 / 255, 0.10)
+                            ? Qt.rgba(127 / 255, 90 / 255, 240 / 255, 0.60)
+                            : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.10)
 
                     Behavior on border.color {
                         ColorAnimation { duration: 140 }
@@ -196,7 +205,7 @@ Rectangle {
                         echoMode: TextInput.Password
                         passwordCharacter: "\u2022"
                         color: "#f5f3f0"
-                        selectionColor: Qt.rgba(229 / 255, 56 / 255, 59 / 255, 0.35)
+                        selectionColor: Qt.rgba(109 / 255, 40 / 255, 217 / 255, 0.40)
                         selectedTextColor: "#f5f3f0"
                         placeholderText: root.authenticating ? "Unlocking..." : "Password"
                         placeholderTextColor: Qt.rgba(213 / 255, 211 / 255, 208 / 255, 0.38)
@@ -217,7 +226,7 @@ Rectangle {
                         anchors.rightMargin: 5
                         anchors.verticalCenter: parent.verticalCenter
                         color: submitMouse.containsMouse && passwordInput.text.length > 0
-                            ? Qt.rgba(229 / 255, 56 / 255, 59 / 255, 0.24)
+                            ? Qt.rgba(109 / 255, 40 / 255, 217 / 255, 0.30)
                             : "transparent"
 
                         Behavior on color { ColorAnimation { duration: 100 } }
@@ -227,7 +236,7 @@ Rectangle {
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 15
                             color: passwordInput.text.length > 0
-                                ? "#f14e51"
+                                ? "#cba6f7"
                                 : Qt.rgba(213 / 255, 211 / 255, 208 / 255, 0.28)
                             text: "󰁔"
                         }
@@ -248,7 +257,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignHCenter
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 12
-                    color: "#f14e51"
+                    color: "#f38ba8"
                     visible: root.failCount > 0
                     text: visible ? "Incorrect password (" + root.failCount + ")" : ""
                 }
@@ -286,10 +295,10 @@ Rectangle {
             height: 32
             radius: 6
             color: actionMouse.containsMouse
-                ? Qt.rgba(29 / 255, 26 / 255, 22 / 255, 0.72)
+                ? Qt.rgba(21 / 255, 23 / 255, 29 / 255, 0.78)
                 : "transparent"
             border.width: actionMouse.containsMouse ? 1 : 0
-            border.color: Qt.rgba(229 / 255, 56 / 255, 59 / 255, 0.35)
+            border.color: Qt.rgba(127 / 255, 90 / 255, 240 / 255, 0.45)
 
             Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -302,7 +311,7 @@ Rectangle {
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 13
                     color: actionMouse.containsMouse
-                        ? "#f14e51"
+                        ? "#cba6f7"
                         : Qt.rgba(213 / 255, 211 / 255, 208 / 255, 0.50)
                     text: icon
                 }

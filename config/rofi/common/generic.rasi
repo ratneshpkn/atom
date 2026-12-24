@@ -143,7 +143,7 @@ element-icon {
 element-text {
     background-color:           transparent;
     text-color:                 inherit;
-    highlight:                  bold #f14e51;
+    highlight:                  bold #cba6f7;
     cursor:                     inherit;
     vertical-align:             0.5;
     horizontal-align:           0.0;
