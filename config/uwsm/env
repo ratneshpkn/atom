@@ -1,3 +1,18 @@
 export PATH=$HOME/.config/scripts:$PATH
 export XDG_DATA_DIRS=$XDG_DATA_DIRS:/usr/share:/var/lib/flatpak/exports/share:$HOME/.local/share/flatpak/exports/share
 
+# Pin Hyprland (Aquamarine) primary compositor GPU to Radeon 680M iGPU (07:00.0);
+# keep RX 6700S dGPU (03:00.0) secondary so dGPU-wired external displays still work in Hybrid mode.
+# Resolve by-path symlinks to /dev/dri/cardN because AQ_DRM_DEVICES is colon-delimited
+# and PCI addresses contain colons.
+_igpu=""
+_dgpu=""
+[ -e /dev/dri/by-path/pci-0000:07:00.0-card ] && _igpu=$(readlink -f /dev/dri/by-path/pci-0000:07:00.0-card)
+[ -e /dev/dri/by-path/pci-0000:03:00.0-card ] && _dgpu=$(readlink -f /dev/dri/by-path/pci-0000:03:00.0-card)
+if [ -n "$_igpu" ] && [ -n "$_dgpu" ]; then
+  export AQ_DRM_DEVICES="$_igpu:$_dgpu"
+elif [ -n "$_igpu" ]; then
+  export AQ_DRM_DEVICES="$_igpu"
+fi
+unset _igpu _dgpu
+
