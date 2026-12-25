@@ -30,8 +30,6 @@ run_cmd() {
             systemctl poweroff --no-wall
 		elif [[ $1 == '--reboot' ]]; then
 			systemctl reboot
-		elif [[ $1 == '--lock' ]]; then
-			custom-lock-screen
 		elif [[ $1 == '--suspend' ]]; then
 			custom-lid-keep-awake disable || return
 			custom-lock-screen
@@ -66,6 +64,6 @@ case ${chosen} in
 		run_cmd --hibernate
         ;;
     $lock)
-		run_cmd --lock
+		custom-lock-screen
         ;;
 esac
