@@ -1,0 +1,8 @@
+force_keyboard_focus = true
+close_when_open = true
+click_to_close = true
+selection_wrap = true
+theme = "velvet"
+
+[placeholders]
+"default" = { input = "Search...", list = "No results" }
