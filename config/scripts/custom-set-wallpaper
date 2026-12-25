@@ -34,7 +34,7 @@ if ! mv -f -- "$tmp" "$WALLPAPER_FILE"; then
     exit 1
 fi
 
-pkill -x swaybg
+pkill -x .swaybg-wrapped || pkill -x swaybg || true
 setsid uwsm-app -- swaybg -i "$WALLPAPER_FILE" -m fill >/dev/null 2>&1 &
 
 SDDM_BG_DIR="/var/lib/sddm-backgrounds"
