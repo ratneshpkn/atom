@@ -199,6 +199,12 @@ in
   hardware.i2c.enable = true;
   virtualisation.docker.enable = true;
 
+  # Allow users in the `video` group to adjust screen & keyboard backlights via brightnessctl
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="backlight", RUN+="${pkgs.coreutils}/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="${pkgs.coreutils}/bin/chmod g+w /sys/class/backlight/%k/brightness"
+    ACTION=="add", SUBSYSTEM=="leds", KERNEL=="asus::kbd_backlight", RUN+="${pkgs.coreutils}/bin/chgrp video /sys/class/leds/%k/brightness", RUN+="${pkgs.coreutils}/bin/chmod g+w /sys/class/leds/%k/brightness"
+  '';
+
   # Gaming stack (Gamemode; Lutris + Heroic + ProtonUp-Qt in systemPackages)
   programs.gamemode = {
     enable = true;

@@ -52,4 +52,4 @@ grim -g "$rect_seclectd" - |
     --early-exit \
     --actions-on-enter save-to-clipboard \
     --save-after-copy \
-    --copy-command 'wl-copy'h
+    --copy-command 'wl-copy'

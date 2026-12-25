@@ -96,6 +96,7 @@
 
     # audio / network / bt TUIs
     pamixer
+    playerctl
     wiremix
     bluetui
     util-linux  # rfkill lives here
