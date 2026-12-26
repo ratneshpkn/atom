@@ -8,4 +8,4 @@ monitor_name=$(hyprctl monitors -j | jq -r --argjson id "$monitor_id" '.[] | sel
 
 workspace=$(hyprctl activeworkspace -j | jq -r '.id')
 
-hyprctl dispatch moveworkspacetomonitor "$workspace $monitor_name"
+hyprctl dispatch "hl.dsp.workspace.move({ workspace = $workspace, monitor = '$monitor_name' })"

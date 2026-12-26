@@ -34,7 +34,7 @@ let
       SIG="$(basename "$(dirname "$sock")")"
       ${pkgs.util-linux}/bin/runuser -u r -- \
         env XDG_RUNTIME_DIR=/run/user/1000 HYPRLAND_INSTANCE_SIGNATURE="$SIG" \
-        ${pkgs.hyprland}/bin/hyprctl keyword monitor "desc:Thermotrex Corporation TL140ADXP01,2560x1600@''${HZ},auto,1.6" >/dev/null 2>&1 || true
+        ${pkgs.hyprland}/bin/hyprctl eval "hl.monitor({ output = 'desc:Thermotrex Corporation TL140ADXP01', mode = '2560x1600@''${HZ}', position = 'auto', scale = 1.6 })" >/dev/null 2>&1 || true
     done
   '';
 in
@@ -144,7 +144,7 @@ in
   # - Battery charge limit: 85%
   systemd.services.g14-power-tune = {
     description = "Apply 2022 G14 battery charge limit (85%) and AC/DC CPU boost policy";
-    wantedBy = [ "multi-user.target" ];
+    wantedBy = [ "graphical.target" ];
     after = [ "asusd.service" "power-profiles-daemon.service" ];
     serviceConfig = {
       Type = "oneshot";
@@ -183,7 +183,7 @@ in
   # since firmware/SMU profile switches reset these values back to defaults.
   systemd.services.g14-power-profile-watch = {
     description = "Re-apply G14 45W/90C CPU and 160W platform limits on profile changes";
-    wantedBy = [ "multi-user.target" ];
+    wantedBy = [ "graphical.target" ];
     after = [ "dbus.service" "power-profiles-daemon.service" ];
     serviceConfig = {
       Restart = "always";

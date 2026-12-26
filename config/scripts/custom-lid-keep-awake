@@ -45,7 +45,7 @@ disable() {
 lock_and_blank() {
     # Hyprlock runs in the background; it must not inherit our flock.
     custom-lock-screen 9>&-
-    hyprctl dispatch dpms off
+    hyprctl dispatch 'hl.dsp.dpms({ action = "off" })'
 }
 
 start_inhibitor() {
@@ -95,14 +95,14 @@ case "${1:-}" in
                     start_inhibitor "$clamshell_unit" hold-clamshell 'Clamshell'
                 fi
             fi
-            hyprctl keyword monitor 'eDP-1,disable'
+            hyprctl eval 'hl.monitor({ output = "eDP-1", disabled = true })'
         fi
         ;;
     open)
         # Restore displays before releasing the lid inhibitor.
         result=0
         hyprctl reload || result=$?
-        hyprctl dispatch dpms on || result=$?
+        hyprctl dispatch 'hl.dsp.dpms({ action = "on" })' || result=$?
         disable
         exit "$result"
         ;;
@@ -110,7 +110,7 @@ case "${1:-}" in
         if active && lid_closed; then
             exit 0
         fi
-        hyprctl dispatch dpms on
+        hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
         brightnessctl -r
         ;;
     *)

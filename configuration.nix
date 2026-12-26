@@ -64,8 +64,7 @@ in
   };
   boot.supportedFilesystems = [ "ntfs" "exfat" ];
   
-  # Fast parallel systemd stage-1 initrd + zstd compression (cuts initrd + udev boot time)
-  boot.initrd.systemd.enable = true;
+  # zstd initrd compression (systemd stage-1 initrd is default in NixOS 26.11)
   boot.initrd.compressor = "zstd";
 
   # 6.18 LTS: MT7922 BT fix e3ac0d9f1a20 needs >= 6.18.33; 26.05 ships 6.18.44.
@@ -148,7 +147,6 @@ in
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    jack.enable = true;
     extraConfig.pipewire."92-low-latency" = {
     "context.properties" = {
       "default.clock.rate" = 48000;

@@ -108,7 +108,7 @@ with tempfile.TemporaryDirectory(prefix="check-lid-") as temporary:
     run('hold-clamshell', NOTIFY_SOCKET='check-notify-socket')
     run("status", expected=3)
     assert not meaningful(run("close", script=CLAMSHELL))  # Ignore stale lid events.
-    assert meaningful(run("close", script=CLAMSHELL, LID_CLOSED="1")) == [["hyprctl", "keyword", "monitor", "eDP-1,disable"]]
+    assert meaningful(run("close", script=CLAMSHELL, LID_CLOSED="1")) == [["hyprctl", "eval", 'hl.monitor({ output = "eDP-1", disabled = true })']]
     calls = run("enable", FAIL_ENABLE="1", expected=1)
     assert calls[-1][0] == "busctl"
     run("status", expected=3)
@@ -116,12 +116,12 @@ with tempfile.TemporaryDirectory(prefix="check-lid-") as temporary:
     run("status")
     assert not meaningful(run("enable"))  # No duplicate inhibitor.
     assert meaningful(run("close", script=CLAMSHELL, LID_CLOSED="1")) == [
-        ["custom-lock-screen"], ["hyprctl", "dispatch", "dpms", "off"]]
+        ["custom-lock-screen"], ["hyprctl", "dispatch", 'hl.dsp.dpms({ action = "off" })']]
     assert not meaningful(run("resume-display", LID_CLOSED="1"))
     assert meaningful(run("resume-display")) == [
-        ["hyprctl", "dispatch", "dpms", "on"], ["brightnessctl", "-r"]]
+        ["hyprctl", "dispatch", 'hl.dsp.dpms({ action = "on" })'], ["brightnessctl", "-r"]]
     calls = run("open", script=CLAMSHELL)
-    assert calls[:2] == [["hyprctl", "reload"], ["hyprctl", "dispatch", "dpms", "on"]]
+    assert calls[:2] == [["hyprctl", "reload"], ["hyprctl", "dispatch", 'hl.dsp.dpms({ action = "on" })']]
     assert ["systemctl", "--user", "stop", UNIT] in calls
     run("status", expected=3)
     assert ["systemctl", "--user", "stop", UNIT] not in run("open")
@@ -159,12 +159,12 @@ with tempfile.TemporaryDirectory(prefix="check-lid-") as temporary:
                               ({"MONITORS": "{}"}, 5),
                               ({"MONITORS": external, "FAIL_ENABLE": "1"}, 1)):
         calls = run("close", LID_CLOSED="1", expected=expected, **options)
-        assert ["hyprctl", "keyword", "monitor", "eDP-1,disable"] not in calls
+        assert ["hyprctl", "eval", 'hl.monitor({ output = "eDP-1", disabled = true })'] not in calls
         assert not (directory / CLAMSHELL_UNIT).exists()
 
     calls = run("close", script=CLAMSHELL, LID_CLOSED="1", MONITORS=external)
     start = next(i for i, call in enumerate(calls) if call[0] == "systemd-run")
-    assert start < calls.index(["hyprctl", "keyword", "monitor", "eDP-1,disable"])
+    assert start < calls.index(["hyprctl", "eval", 'hl.monitor({ output = "eDP-1", disabled = true })'])
     assert not any(call[0] == "custom-lock-screen" or "dpms" in call for call in calls)
     assert (directory / CLAMSHELL_UNIT).exists()
     run("status", expected=3)  # Automatic clamshell isn't manual Keep-Awake.
@@ -172,12 +172,12 @@ with tempfile.TemporaryDirectory(prefix="check-lid-") as temporary:
     assert not any(call[0] == "systemd-run" for call in calls)
     assert (directory / CLAMSHELL_UNIT).exists()
     assert meaningful(run("resume-display", LID_CLOSED="1")) == [
-        ["hyprctl", "dispatch", "dpms", "on"], ["brightnessctl", "-r"]]
+        ["hyprctl", "dispatch", 'hl.dsp.dpms({ action = "on" })'], ["brightnessctl", "-r"]]
     run("enable")
     run("toggle")
     assert (directory / CLAMSHELL_UNIT).exists()  # Manual toggle doesn't release clamshell.
     calls = run("open", script=CLAMSHELL)
-    assert calls.index(["hyprctl", "dispatch", "dpms", "on"]) < calls.index(
+    assert calls.index(["hyprctl", "dispatch", 'hl.dsp.dpms({ action = "on" })']) < calls.index(
         ["systemctl", "--user", "stop", CLAMSHELL_UNIT])
     assert not (directory / CLAMSHELL_UNIT).exists()
 

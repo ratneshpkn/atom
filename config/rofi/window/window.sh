@@ -145,4 +145,4 @@ selected=$(_runrofimenu "$options" "Windows" "󰖯" i) || exit 0
 address=$(jq -r --argjson index "$selected" '.[$index].address // empty' <<< "$clients")
 [[ $address =~ ^0x[[:xdigit:]]+$ ]] || exit 0
 
-hyprctl dispatch focuswindow "address:$address" >/dev/null 2>&1
+hyprctl dispatch "hl.dsp.focus({ window = 'address:$address' })" >/dev/null 2>&1
