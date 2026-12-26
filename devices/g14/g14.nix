@@ -1,27 +1,31 @@
 { config, lib, pkgs, flakeRoot, ... }:
 let
-  # Per-profile CPU power (mW) and Tctl temp limits for the G14 (Ryzen 7 6800HS):
-  # - quiet:       18W / 80°C
-  # - balanced:    30W / 85°C
-  # - performance: 45W / 90°C (+ 160W platform SmartShift ceiling on AC only)
+  # Per-profile CPU power limits via kernel-native asus-nb-wmi sysfs (NEVER use ryzenadj /dev/mem
+  # in background services: it races amdgpu's SMU mailbox and hangs Rembrandt gfxoff/VCN/JPEG).
+  # - quiet:       18W
+  # - balanced:    30W
+  # - performance: 45W (+ 160W platform SmartShift ceiling on AC only)
   applyLimits = pkgs.writeShellScript "g14-apply-limits" ''
     AC_ONLINE=$(cat /sys/class/power_supply/AC0/online 2>/dev/null || cat /sys/class/power_supply/ACAD/online 2>/dev/null || echo 1)
     PROFILE=$(cat /sys/firmware/acpi/platform_profile 2>/dev/null || echo balanced)
+    set_ppt() {
+      local val="$1"
+      for f in ppt_pl1_spl ppt_pl2_sppt ppt_fppt; do
+        [ -w "/sys/devices/platform/asus-nb-wmi/$f" ] && echo "$val" > "/sys/devices/platform/asus-nb-wmi/$f" || true
+      done
+    }
     case "$PROFILE" in
       quiet)
-        ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=18000 --fast-limit=18000 --slow-limit=18000 --tctl-temp=80 || true
+        set_ppt 18
         ;;
       performance)
-        ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=45000 --fast-limit=45000 --slow-limit=45000 --tctl-temp=90 || true
+        set_ppt 45
         if [ "$AC_ONLINE" = "1" ]; then
-          for f in ppt_pl1_spl ppt_pl2_sppt ppt_fppt; do
-            [ -w "/sys/devices/platform/asus-nb-wmi/$f" ] && echo 45 > "/sys/devices/platform/asus-nb-wmi/$f" || true
-          done
           [ -w /sys/devices/platform/asus-nb-wmi/ppt_platform_sppt ] && echo 160 > /sys/devices/platform/asus-nb-wmi/ppt_platform_sppt || true
         fi
         ;;
       *)
-        ${pkgs.ryzenadj}/bin/ryzenadj --stapm-limit=30000 --fast-limit=30000 --slow-limit=30000 --tctl-temp=85 || true
+        set_ppt 30
         ;;
     esac
   '';
