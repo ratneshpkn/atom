@@ -4,9 +4,26 @@ import QtQuick.Effects
 
 Rectangle {
     id: root
-    color: "#15171d"
+    color: tokenBg
     width: 1920
     height: 1080
+
+    // Tokens are filled from nixos/config/theme/tokens.toml at build time.
+    readonly property color tokenBg: "@bg@"
+    readonly property color tokenText: "@text@"
+    readonly property color tokenAccent: "@accent@"
+    readonly property color tokenAccentHover: "@accent_hover@"
+    readonly property color tokenAccentMid: "@accent_mid@"
+    readonly property color tokenAccentMidHover: "@accent_mid_hover@"
+    readonly property color tokenAccentWine: "@accent_wine@"
+    readonly property color tokenAccentWineHover: "@accent_wine_hover@"
+    readonly property color tokenOnAccent: "@on_accent@"
+    readonly property color tokenError: "@error@"
+    readonly property color tokenUrgent: "@urgent@"
+
+    function withAlpha(color, alpha) {
+        return Qt.rgba(color.r, color.g, color.b, alpha);
+    }
 
     property string targetUser: {
         if (userModel.lastUser && userModel.lastUser.length > 0)
@@ -32,7 +49,7 @@ Rectangle {
     property int failCount: 0
     property bool authenticating: false
 
-    // Full-bleed wallpaper background (plain #15171d when unset)
+    // Full-bleed wallpaper background (plain token background when unset)
     Image {
         id: background
         anchors.fill: parent
@@ -47,7 +64,7 @@ Rectangle {
     // Very subtle scrim so left-aligned text stays crisp over any wallpaper
     Rectangle {
         anchors.fill: parent
-        color: "#15171d"
+        color: root.tokenBg
         opacity: background.status === Image.Ready ? 0.14 : 0.0
     }
 
@@ -72,7 +89,7 @@ Rectangle {
                 font.family: "Plus Jakarta Sans"
                 font.pixelSize: 16
                 font.weight: Font.Light
-                color: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.66)
+                color: root.withAlpha(root.tokenText, 0.66)
                 text: Qt.formatDateTime(new Date(), "dddd, MMMM d")
             }
 
@@ -84,7 +101,7 @@ Rectangle {
                 font.pixelSize: 82
                 font.weight: Font.Bold
                 font.letterSpacing: -2.5
-                color: "#f3f1f5"
+                color: root.tokenText
                 text: Qt.formatDateTime(new Date(), "HH:mm")
             }
         }
@@ -99,11 +116,11 @@ Rectangle {
                 width: parent.width
                 height: 42
                 radius: 8
-                color: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.07)
+                color: root.withAlpha(root.tokenText, 0.07)
                 border.width: 1
                 border.color: userInput.activeFocus
-                    ? Qt.rgba(124 / 255, 58 / 255, 237 / 255, 0.65)
-                    : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.12)
+                    ? root.withAlpha(root.tokenAccent, 0.65)
+                    : root.withAlpha(root.tokenText, 0.12)
 
                 Behavior on border.color { ColorAnimation { duration: 140 } }
 
@@ -114,11 +131,11 @@ Rectangle {
                     anchors.rightMargin: 14
                     text: root.targetUser
                     enabled: !root.authenticating
-                    color: "#f3f1f5"
-                    selectionColor: Qt.rgba(124 / 255, 58 / 255, 237 / 255, 0.45)
-                    selectedTextColor: "#f3f1f5"
+                    color: root.tokenText
+                    selectionColor: root.withAlpha(root.tokenAccent, 0.45)
+                    selectedTextColor: root.tokenText
                     placeholderText: "Username"
-                    placeholderTextColor: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.40)
+                    placeholderTextColor: root.withAlpha(root.tokenText, 0.40)
                     font.family: "Plus Jakarta Sans"
                     font.pixelSize: 13
                     font.weight: Font.Medium
@@ -136,13 +153,13 @@ Rectangle {
                 width: parent.width
                 height: 42
                 radius: 8
-                color: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.07)
+                color: root.withAlpha(root.tokenText, 0.07)
                 border.width: 1
                 border.color: root.failCount > 0 && passwordInput.text.length === 0
-                    ? "#9e1828"
+                    ? root.tokenUrgent
                     : passwordInput.activeFocus
-                        ? Qt.rgba(124 / 255, 58 / 255, 237 / 255, 0.65)
-                        : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.12)
+                        ? root.withAlpha(root.tokenAccent, 0.65)
+                        : root.withAlpha(root.tokenText, 0.12)
 
                 Behavior on border.color { ColorAnimation { duration: 140 } }
 
@@ -155,11 +172,11 @@ Rectangle {
                     enabled: !root.authenticating
                     echoMode: TextInput.Password
                     passwordCharacter: "\u2022"
-                    color: "#f3f1f5"
-                    selectionColor: Qt.rgba(124 / 255, 58 / 255, 237 / 255, 0.45)
-                    selectedTextColor: "#f3f1f5"
+                    color: root.tokenText
+                    selectionColor: root.withAlpha(root.tokenAccent, 0.45)
+                    selectedTextColor: root.tokenText
                     placeholderText: root.authenticating ? "Unlocking..." : "Password"
-                    placeholderTextColor: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.40)
+                    placeholderTextColor: root.withAlpha(root.tokenText, 0.40)
                     font.family: "Plus Jakarta Sans"
                     font.pixelSize: 13
                     font.weight: Font.Medium
@@ -179,9 +196,9 @@ Rectangle {
                 opacity: root.authenticating ? 0.65 : (loginMouse.pressed ? 0.88 : 1.0)
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: loginMouse.containsMouse ? "#8b5cf6" : "#7c3aed" }
-                    GradientStop { position: 0.55; color: loginMouse.containsMouse ? "#9d1e63" : "#881b56" }
-                    GradientStop { position: 1.0; color: loginMouse.containsMouse ? "#b81d2f" : "#9e1828" }
+                    GradientStop { position: 0.0; color: loginMouse.containsMouse ? root.tokenAccentHover : root.tokenAccent }
+                    GradientStop { position: 0.55; color: loginMouse.containsMouse ? root.tokenAccentMidHover : root.tokenAccentMid }
+                    GradientStop { position: 1.0; color: loginMouse.containsMouse ? root.tokenAccentWineHover : root.tokenAccentWine }
                 }
 
                 Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -192,7 +209,7 @@ Rectangle {
                     font.pixelSize: 13
                     font.weight: Font.SemiBold
                     font.letterSpacing: 0.3
-                    color: "#ffffff"
+                    color: root.tokenOnAccent
                     text: root.authenticating ? "Signing in..." : "Login"
                 }
 
@@ -211,7 +228,7 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 font.family: "Plus Jakarta Sans"
                 font.pixelSize: 12
-                color: "#f38ba8"
+                color: root.tokenError
                 visible: root.failCount > 0
                 text: visible ? "Incorrect password (" + root.failCount + ")" : ""
             }
@@ -240,8 +257,8 @@ Rectangle {
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 17
                         color: actionMouse.containsMouse
-                            ? "#7c3aed"
-                            : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.56)
+                            ? root.tokenAccent
+                            : root.withAlpha(root.tokenText, 0.56)
                         text: icon
                         Behavior on color { ColorAnimation { duration: 120 } }
                     }
@@ -252,8 +269,8 @@ Rectangle {
                         font.pixelSize: 11
                         font.weight: Font.Normal
                         color: actionMouse.containsMouse
-                            ? "#f3f1f5"
-                            : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.45)
+                            ? root.tokenText
+                            : root.withAlpha(root.tokenText, 0.45)
                         text: label
                         Behavior on color { ColorAnimation { duration: 120 } }
                     }
@@ -297,7 +314,7 @@ Rectangle {
         horizontalAlignment: Text.AlignHCenter
         font.family: "Plus Jakarta Sans"
         font.pixelSize: 11
-        color: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.34)
+        color: root.withAlpha(root.tokenText, 0.34)
         text: "Environment (" + root.sessionName + ")"
     }
 

@@ -1,5 +1,5 @@
-# Velvet (Catppuccin Mocha)
-# Matte base + Velvet accent colors + Mocha ANSI palette.
+# Velvet — colors are generated from nixos/config/theme/tokens.toml
+# Matte Velvet base + dynamic accent + Catppuccin ANSI.
 
 font-family = JetBrainsMono Nerd Font
 font-size = 11
@@ -9,33 +9,7 @@ window-padding-y = 12
 window-decoration = false
 confirm-close-surface = false
 
-background = #15171d
-foreground = #f3f1f5
-
-cursor-color = #7c3aed
-cursor-text = #f3f1f5
 cursor-style = bar
 
-selection-background = #2e2348
-selection-foreground = #f3f1f5
-
-# Catppuccin Mocha ANSI palette aligned with the Velvet accent colors.
-# normal
-palette = 0=#45475a
-palette = 1=#9e1828
-palette = 2=#a6e3a1
-palette = 3=#f9e2af
-palette = 4=#89b4fa
-palette = 5=#7c3aed
-palette = 6=#94e2d5
-palette = 7=#a7abc0
-
-# bright
-palette = 8=#585b70
-palette = 9=#f38ba8
-palette = 10=#a6e3a1
-palette = 11=#f9e2af
-palette = 12=#89b4fa
-palette = 13=#cba6f7
-palette = 14=#94e2d5
-palette = 15=#f3f1f5
+# Load generated colors (optional so a missing active theme doesn't break startup).
+config-file = ?../atom/theme/active/ghostty.conf

@@ -1,6 +1,23 @@
 { config, pkgs, lib, ... }:
 
 let
+  tokens = builtins.fromTOML (builtins.readFile ./config/theme/tokens.toml);
+  sem = tokens.semantic;
+
+  sddmMainQml = pkgs.replaceVars ./sddm/theme/Main.qml {
+    bg = sem.bg;
+    text = sem.text;
+    accent = sem.accent;
+    accent_hover = sem.accent_hover;
+    accent_mid = sem.accent_mid;
+    accent_mid_hover = sem.accent_hover_mid;
+    accent_wine = sem.accent_wine;
+    accent_wine_hover = sem.accent_hover_wine;
+    on_accent = sem.on_accent;
+    error = sem.error;
+    urgent = sem.urgent;
+  };
+
   sddm-theme-atom = pkgs.stdenvNoCC.mkDerivation {
     pname = "sddm-theme-atom";
     version = "1.0.0";
@@ -10,6 +27,7 @@ let
       runHook preInstall
       mkdir -p $out/share/sddm/themes/atom
       cp -r $src/. $out/share/sddm/themes/atom/
+      install -m644 ${sddmMainQml} $out/share/sddm/themes/atom/Main.qml
       runHook postInstall
     '';
   };
@@ -27,16 +45,16 @@ let
       chmod -R u+w $out
 
       # Recolor GRUB to Velvet; force truecolor PNG24/PNG32 (GRUB2 rejects indexed PNGs)
-      magick -size 640x480 xc:"#15171d" PNG24:$out/background.png
+      magick -size 640x480 xc:"${sem.bg}" PNG24:$out/background.png
       for f in select_w.png select_c.png select_e.png; do
-        magick $out/$f -fill "#7c3aed" -colorize 100 PNG32:$out/$f
+        magick $out/$f -fill "${sem.accent}" -colorize 100 PNG32:$out/$f
       done
 
       substituteInPlace $out/theme.txt \
-        --replace-fail '#1E1E2E' '#15171d' \
-        --replace-fail 'selected_item_color = "#CDD6F4"' 'selected_item_color = "#ffffff"' \
-        --replace-fail 'item_color = "#CDD6F4"' 'item_color = "#a7abc0"' \
-        --replace-fail '  color = "#CDD6F4"' '  color = "#a7abc0"'
+        --replace-fail '#1E1E2E' '${sem.bg}' \
+        --replace-fail 'selected_item_color = "#CDD6F4"' 'selected_item_color = "${sem.on_accent}"' \
+        --replace-fail 'item_color = "#CDD6F4"' 'item_color = "${sem.text_muted}"' \
+        --replace-fail '  color = "#CDD6F4"' '  color = "${sem.text_muted}"'
       runHook postInstall
     '';
   };

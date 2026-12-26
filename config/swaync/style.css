@@ -1,13 +1,6 @@
-/* Velvet (Catppuccin Mocha) — dark glass.
-   Surface tokens use rgba so Hyprland's blur can show through. */
-@define-color background          rgba(21, 23, 29, 0.96);
-@define-color background-solid    #15171d;
-@define-color background-alt      rgba(29, 32, 41, 0.96);
-@define-color background-alt-solid rgba(243, 241, 245, 0.12);
-@define-color foreground          #f3f1f5;
-@define-color selected            #7c3aed;
-@define-color active              #a6e3a1;
-@define-color urgent              #9e1828;
+/* Velvet — dark glass.
+   Color tokens are generated from nixos/config/theme/tokens.toml. */
+@import url("../atom/theme/active/swaync.css");
 
 * {
   font-family: "JetBrainsMono Nerd Font", monospace;
@@ -45,6 +38,7 @@
 
 .notification.critical {
   border-color: @urgent;
+  background-image: linear-gradient(@error_tint, @error_tint);
 }
 
 .notification-content {
@@ -101,14 +95,14 @@
 
 .notification-default-action:hover,
 .notification-action:hover {
-  background: linear-gradient(135deg, #7c3aed 0%, #881b56 55%, #9e1828 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, @accent 0%, @accent-mid 55%, @accent-alt 100%);
+  color: @on-accent;
 }
 
 /* === Control center ===================================================== */
 
 .control-center {
-  background: rgba(21, 23, 29, 0.94);
+  background: @background;
   border: 1px solid @background-alt-solid;
   border-radius: 8px;
   padding: 16px;
@@ -132,8 +126,8 @@
 }
 
 .widget-title > button:hover {
-  background: linear-gradient(135deg, #7c3aed 0%, #881b56 55%, #9e1828 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, @accent 0%, @accent-mid 55%, @accent-alt 100%);
+  color: @on-accent;
 }
 
 /* DND switch: off uses bg-alt, on uses the alternate accent gradient. */
@@ -151,7 +145,7 @@
 }
 
 .widget-dnd > switch:checked {
-  background: linear-gradient(135deg, #7c3aed 0%, #881b56 55%, #9e1828 100%);
+  background: linear-gradient(135deg, @accent 0%, @accent-mid 55%, @accent-alt 100%);
 }
 
 .widget-dnd > switch slider {

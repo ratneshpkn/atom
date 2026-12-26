@@ -1,7 +1,4 @@
-@define-color foreground #f3f1f5;
-@define-color background #15171d;
-@define-color surface    #1d2029;
-@define-color accent     #7c3aed;
+@import url("../atom/theme/active/waybar.css");
 
 * {
   background-color: @background;
@@ -50,8 +47,8 @@
   margin: 0 7.5px;
 }
 
-#custom-temperature.warm { color: #f9e2af; }
-#custom-temperature.hot  { color: #f38ba8; }
+#custom-temperature.warm { color: @warning; }
+#custom-temperature.hot  { color: @error; }
 
 #tray {
   margin-right: 16px;
@@ -70,8 +67,8 @@
 }
 
 tooltip {
-  background: rgba(21, 23, 29, 0.96);
-  border: 1px solid rgba(243, 241, 245, 0.12);
+  background: @bg_translucent;
+  border: 1px solid @hairline;
   border-radius: 8px;
   padding: 6px 10px;
 }
@@ -102,5 +99,5 @@ tooltip label {
 }
 
 #custom-screenrecording-indicator.active {
-  color: #f38ba8;
+  color: @error;
 }

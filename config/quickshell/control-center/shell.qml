@@ -9,21 +9,43 @@ import Quickshell.Wayland
 ShellRoot {
     id: root
 
-    // Velvet (Catppuccin Mocha) matte dark tokens
-    readonly property color colBg:          "#f515171d"
-    readonly property color colSurface:     "#14f3f1f5"
-    readonly property color colSurfaceHov:  "#20f3f1f5"
-    readonly property color colBorder:      "#1ff3f1f5"
-    readonly property color colAccent:      "#7c3aed"
-    readonly property color colAccentLight: "#7c3aed"
-    readonly property color colAccentTint:  "#2e7c3aed"
-    readonly property color colAccentEdge:  "#807c3aed"
-    readonly property color colText:        "#f3f1f5"
-    readonly property color colMuted:       "#99a7abc0"
-    readonly property color colSuccess:       "#a6e3a1"
-    readonly property color colWarning:      "#f9e2af"
-    readonly property color colInfo:        "#89b4fa"
-    readonly property color colAccentSoft:       "#7c3aed"
+    // Design tokens are rendered to ~/.config/atom/theme/active/quickshell.json
+    property var themeTokens: ({})
+    readonly property color colBg:          themeTokens.bg || "#00000000"
+    readonly property color colSurface:     themeTokens.surface || "#00000000"
+    readonly property color colSurfaceHov:  themeTokens.surfaceHov || "#00000000"
+    readonly property color colBorder:      themeTokens.border || "#00000000"
+    readonly property color colAccent:      themeTokens.accent || "#00000000"
+    readonly property color colAccentLight: themeTokens.accentLight || "#00000000"
+    readonly property color colAccentTint:  themeTokens.accentTint || "#00000000"
+    readonly property color colAccentEdge:  themeTokens.accentEdge || "#00000000"
+    readonly property color colText:        themeTokens.text || "#00000000"
+    readonly property color colMuted:       themeTokens.muted || "#00000000"
+    readonly property color colSuccess:       themeTokens.success || "#00000000"
+    readonly property color colWarning:      themeTokens.warning || "#00000000"
+    readonly property color colInfo:        themeTokens.info || "#00000000"
+    readonly property color colSuccessTint:   themeTokens.successTint || "#00000000"
+    readonly property color colWarningTint:  themeTokens.warningTint || "#00000000"
+    readonly property color colInfoTint:    themeTokens.infoTint || "#00000000"
+    readonly property color colErrorTint:   themeTokens.errorTint || "#00000000"
+    readonly property color colAccentSoft:       themeTokens.accentSoft || "#00000000"
+    readonly property color colAccentMid:   themeTokens.accentMid || "#00000000"
+    readonly property color colAccentAlt:  themeTokens.accentAlt || "#00000000"
+    readonly property color colSliderTrack: themeTokens.sliderTrack || "#00000000"
+
+    FileView {
+        id: themeTokensFile
+        path: (Quickshell.env("HOME") || "") + "/.config/atom/theme/active/quickshell.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                root.themeTokens = JSON.parse(text());
+            } catch (e) {
+                console.warn("Failed to parse Quickshell theme tokens:", e);
+            }
+        }
+    }
 
     // State
     property var monitors: []
@@ -328,13 +350,14 @@ ShellRoot {
             property bool expandable: false
             property bool expanded: false
             property color activeAccent: root.colAccent
+            property color activeTint: root.colAccentTint
             signal toggled()
             signal expandClicked()
 
             Layout.fillWidth: true
             height: 58
             radius: 6
-            color: active ? root.colAccentTint : (tileHover.containsMouse ? root.colSurfaceHov : root.colSurface)
+            color: active ? tile.activeTint : (tileHover.containsMouse ? root.colSurfaceHov : root.colSurface)
             border.width: 1
             border.color: (expanded || active) ? root.colAccentEdge : root.colBorder
 
@@ -428,9 +451,9 @@ ShellRoot {
                 radius: 1
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#7c3aed" }
-                    GradientStop { position: 0.55; color: "#881b56" }
-                    GradientStop { position: 1.0; color: "#9e1828" }
+                    GradientStop { position: 0.0; color: root.colAccent }
+                    GradientStop { position: 0.55; color: root.colAccentMid }
+                    GradientStop { position: 1.0; color: root.colAccentAlt }
                 }
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -496,6 +519,7 @@ ShellRoot {
                             subtitle: !root.btPowered ? "Off" : (root.btConnectedName.length > 0 ? root.btConnectedName : "On")
                             active: root.btPowered
                             activeAccent: root.colInfo
+                            activeTint: root.colInfoTint
                             expandable: true
                             expanded: root.expandedDrawer === "bluetooth"
                             onToggled: root.runAction(["bt-toggle"])
@@ -508,6 +532,7 @@ ShellRoot {
                             subtitle: root.powerLabel()
                             active: root.powerProfile === "performance"
                             activeAccent: root.powerProfile === "power-saver" ? root.colSuccess : root.colAccent
+                            activeTint: root.powerProfile === "power-saver" ? root.colSuccessTint : root.colAccentTint
                             onToggled: root.runAction(["power-cycle"])
                         }
 
@@ -517,6 +542,7 @@ ShellRoot {
                             subtitle: root.keepAwake ? "Lid sleep off" : "Default"
                             active: root.keepAwake
                             activeAccent: root.colWarning
+                            activeTint: root.colWarningTint
                             onToggled: root.runAction(["keep-awake-toggle"])
                         }
                     }
@@ -593,7 +619,7 @@ ShellRoot {
                                     Layout.fillWidth: true
                                     height: 34
                                     radius: 6
-                                    color: modelData.active ? root.colAccentTint : (netMouse.containsMouse ? root.colSurfaceHov : "transparent")
+                                    color: modelData.active ? root.colSuccessTint : (netMouse.containsMouse ? root.colSurfaceHov : "transparent")
                                     border.width: modelData.active ? 1 : 0
                                     border.color: root.colAccentEdge
 
@@ -731,7 +757,7 @@ ShellRoot {
                                     Layout.fillWidth: true
                                     height: 34
                                     radius: 6
-                                    color: modelData.connected ? root.colAccentTint : (btMouse.containsMouse ? root.colSurfaceHov : "transparent")
+                                    color: modelData.connected ? root.colInfoTint : (btMouse.containsMouse ? root.colSurfaceHov : "transparent")
                                     border.width: modelData.connected ? 1 : 0
                                     border.color: root.colAccentEdge
 
@@ -838,7 +864,7 @@ ShellRoot {
                                         width: volSlider.availableWidth
                                         height: 4
                                         radius: 2
-                                        color: "#33f3f1f5"
+                                        color: root.colSliderTrack
 
                                         Rectangle {
                                             width: volSlider.visualPosition * parent.width
@@ -850,9 +876,9 @@ ShellRoot {
                                         Gradient {
                                             id: velvetGrad
                                             orientation: Gradient.Horizontal
-                                            GradientStop { position: 0.0; color: "#7c3aed" }
-                                            GradientStop { position: 0.55; color: "#881b56" }
-                                            GradientStop { position: 1.0; color: "#9e1828" }
+                                            GradientStop { position: 0.0; color: root.colAccent }
+                                            GradientStop { position: 0.55; color: root.colAccentMid }
+                                            GradientStop { position: 1.0; color: root.colAccentAlt }
                                         }
                                     }
 
@@ -1112,7 +1138,7 @@ ShellRoot {
                                             width: brightnessSlider.availableWidth
                                             height: 4
                                             radius: 2
-                                            color: "#33f3f1f5"
+                                            color: root.colSliderTrack
 
                                             Rectangle {
                                                 width: brightnessSlider.visualPosition * parent.width
@@ -1120,9 +1146,9 @@ ShellRoot {
                                                 radius: 2
                                                 gradient: Gradient {
                                                     orientation: Gradient.Horizontal
-                                                    GradientStop { position: 0.0; color: "#7c3aed" }
-                                                    GradientStop { position: 0.55; color: "#881b56" }
-                                                    GradientStop { position: 1.0; color: "#9e1828" }
+                                                    GradientStop { position: 0.0; color: root.colAccent }
+                                                    GradientStop { position: 0.55; color: root.colAccentMid }
+                                                    GradientStop { position: 1.0; color: root.colAccentAlt }
                                                 }
                                             }
                                         }

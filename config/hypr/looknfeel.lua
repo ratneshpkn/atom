@@ -1,11 +1,10 @@
 -- Refer to https://wiki.hypr.land/configuring/core/config-options/
 
--- Velvet: #7c3aed -> #881b56 -> #9e1828 45deg gradient, translucent hairline inactive
-local activeBorderColor = {
-    colors = { "rgba(7c3aedee)", "rgba(881b56ee)", "rgba(9e1828ee)" },
-    angle  = 45,
-}
-local inactiveBorderColor = "rgba(f3f1f51f)"
+-- Colors are generated from nixos/config/theme/tokens.toml.
+local home = os.getenv("HOME") or ""
+local themeColors = dofile(home .. "/.config/atom/theme/active/hypr-colors.lua")
+local activeBorderColor = themeColors.active_border
+local inactiveBorderColor = themeColors.inactive_border
 
 hl.config({
     general = {
@@ -30,7 +29,7 @@ hl.config({
             enabled      = true,
             range        = 2,
             render_power = 3,
-            color        = "rgba(101218ee)",
+            color        = themeColors.shadow,
         },
 
         blur = {
@@ -58,11 +57,11 @@ hl.config({
             gaps_in          = 5,
             gaps_out         = 0,
 
-            text_color          = "rgb(f3f1f5)",
-            text_color_inactive = "rgba(f3f1f590)",
+            text_color          = themeColors.groupbar.text,
+            text_color_inactive = themeColors.groupbar.text_inactive,
             col = {
-                active   = "rgba(00000040)",
-                inactive = "rgba(00000020)",
+                active   = themeColors.groupbar.active,
+                inactive = themeColors.groupbar.inactive,
             },
 
             gradients                 = true,

@@ -1,10 +1,5 @@
-@define-color bg #15171df5;
-@define-color surface #f3f1f50f;
-@define-color selected #7c3aed33;
-@define-color border #f3f1f51f;
-@define-color accent #7c3aed;
-@define-color text #f3f1f5;
-@define-color muted #a7abc0;
+/* Color tokens are generated from nixos/config/theme/tokens.toml. */
+@import url("../../../atom/theme/active/walker.css");
 
 * {
   all: unset;

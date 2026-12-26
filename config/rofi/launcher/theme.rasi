@@ -9,7 +9,7 @@ configuration {
     drun-display-format:        "{name}";
 }
 
-@import "~/.config/rofi/colors/catppuccin.rasi"
+@import "~/.config/atom/theme/active/rofi.rasi"
 
 * {
     font:                       "JetBrainsMono Nerd Font Propo 11";
@@ -140,7 +140,7 @@ element-icon {
 element-text {
     background-color:           transparent;
     text-color:                 inherit;
-    highlight:                  bold #7c3aed;
+    highlight:                  @active;
     cursor:                     inherit;
     vertical-align:             0.5;
     horizontal-align:           0.0;
@@ -151,7 +151,7 @@ error-message {
     border:                     1px solid;
     border-radius:              8px;
     border-color:               @urgent;
-    background-color:           @background;
+    background-color:           @error-tint;
     text-color:                 @foreground;
 }
 
