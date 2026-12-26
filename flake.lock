@@ -44,11 +44,11 @@
     },
     "velvet": {
       "locked": {
-        "lastModified": 1798300483,
-        "narHash": "sha256-Hvspf8Al5AX3x8YARgwYhcCHcriCS6BiB3BPsdj1qrk=",
+        "lastModified": 1798305896,
+        "narHash": "sha256-2Ly12JqixFXtBc+IXCygO8pFMhFGHc6E10ZX5kH8Tgg=",
         "owner": "ratneshpkn",
         "repo": "velvet",
-        "rev": "5c64e002a26ef3d73602e0e378ba940cc205f54b",
+        "rev": "b3f5d8a9a2c7322a1954d66418d4ad35958d1d7c",
         "type": "github"
       },
       "original": {

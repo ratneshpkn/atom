@@ -1,4 +1,7 @@
 { config, pkgs, lib, ... }:
+let
+  wallpaper = "${config.users.users.r.home}/.config/atom/theme/currentwallpaper.png";
+in
 {
   theme = {
     sddm = {
@@ -7,7 +10,13 @@
       backgroundOwner = "r";
       backgroundGroup = "users";
     };
-    grub.enable = true;
+    grub = {
+      enable = true;
+      wallpaper =
+        if builtins.pathExists wallpaper
+        then builtins.path { path = wallpaper; name = "grub-wallpaper.png"; }
+        else null;
+    };
   };
 
   boot.loader.grub = {
@@ -16,7 +25,10 @@
     device = "nodev";
     useOSProber = true;
     configurationLimit = 5;
-    gfxmodeEfi = "1920x1200";
+    gfxmodeEfi = "auto";
+    # NixOS defaults this to its NixOS-logo bootloader wallpaper; the theme
+    # supplies its own desktop-image, so clear the default splash.
+    splashImage = null;
   };
   boot.loader.efi = {
     canTouchEfiVariables = true;
