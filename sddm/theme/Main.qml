@@ -32,7 +32,7 @@ Rectangle {
     property int failCount: 0
     property bool authenticating: false
 
-    // Optional blurred wallpaper background (plain #15171d when unset)
+    // Full-bleed wallpaper background (plain #15171d when unset)
     Image {
         id: background
         anchors.fill: parent
@@ -42,27 +42,13 @@ Rectangle {
         mipmap: true
         asynchronous: true
         smooth: true
-        visible: false
     }
 
-    MultiEffect {
-        anchors.fill: background
-        source: background
-        visible: background.status === Image.Ready
-        blurEnabled: true
-        blur: 0.85
-        blurMax: 64
-        brightness: -0.28
-        contrast: 0.94
-        saturation: 0.65
-        autoPaddingEnabled: false
-    }
-
-    // Subtle dark scrim over wallpaper
+    // Very subtle scrim so left-aligned text stays crisp over any wallpaper
     Rectangle {
         anchors.fill: parent
         color: "#15171d"
-        opacity: background.status === Image.Ready ? 0.48 : 0.0
+        opacity: background.status === Image.Ready ? 0.14 : 0.0
     }
 
     // Left-aligned frameless Thyx-inspired Velvet stack
@@ -82,7 +68,7 @@ Rectangle {
             Text {
                 id: dateLabel
                 width: parent.width
-                horizontalAlignment: Text.AlignHCenter
+                horizontalAlignment: Text.AlignLeft
                 font.family: "Plus Jakarta Sans"
                 font.pixelSize: 16
                 font.weight: Font.Light
@@ -93,7 +79,7 @@ Rectangle {
             Text {
                 id: clockLabel
                 width: parent.width
-                horizontalAlignment: Text.AlignHCenter
+                horizontalAlignment: Text.AlignLeft
                 font.family: "Plus Jakarta Sans"
                 font.pixelSize: 82
                 font.weight: Font.Bold
@@ -136,7 +122,7 @@ Rectangle {
                     font.family: "Plus Jakarta Sans"
                     font.pixelSize: 13
                     font.weight: Font.Medium
-                    horizontalAlignment: TextInput.AlignHCenter
+                    horizontalAlignment: TextInput.AlignLeft
                     verticalAlignment: TextInput.AlignVCenter
                     background: Item {}
                     onTextChanged: root.targetUser = text
@@ -177,7 +163,7 @@ Rectangle {
                     font.family: "Plus Jakarta Sans"
                     font.pixelSize: 13
                     font.weight: Font.Medium
-                    horizontalAlignment: TextInput.AlignHCenter
+                    horizontalAlignment: TextInput.AlignLeft
                     verticalAlignment: TextInput.AlignVCenter
                     background: Item {}
                     onAccepted: root.attemptLogin()
