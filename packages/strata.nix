@@ -5,6 +5,14 @@
   autoPatchelfHook,
   wrapGAppsNoGuiHook,
   bubblewrap,
+  ffmpeg,
+  ffmpegthumbnailer,
+  imagemagick,
+  libraw,
+  squashfsTools,
+  util-linux,
+  coreutils,
+  xdg-utils,
   glib,
   gdk-pixbuf,
   gsettings-desktop-schemas,
@@ -64,6 +72,38 @@ stdenv.mkDerivation {
   # Appended to RUNPATH by autoPatchelfHook (unlike postFixup, which autoPatchelfHook overwrites)
   runtimeDependencies = runtimeLibs;
 
+  # Expose bubblewrap and preview sandbox helpers on PATH (mirrors upstream package.nix)
+  preFixup = ''
+    gappsWrapperArgs+=(
+      --prefix PATH : "${lib.makeBinPath [
+        bubblewrap
+        ffmpeg
+        ffmpegthumbnailer
+        imagemagick
+        libraw
+        squashfsTools
+        util-linux
+        coreutils
+        fontconfig
+        xdg-utils
+      ]}"
+      --set STRATA_SANDBOX_ROOT /nix/store
+      --set STRATA_SANDBOX_PRLIMIT "${lib.getBin util-linux}/bin/prlimit"
+      --set STRATA_SANDBOX_GDK_PIXBUF_MODULE_FILE "${librsvg}/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache"
+      --set STRATA_SANDBOX_PATH "${lib.makeBinPath [
+        bubblewrap
+        ffmpeg
+        ffmpegthumbnailer
+        imagemagick
+        libraw
+        squashfsTools
+        util-linux
+        coreutils
+        fontconfig
+      ]}"
+    )
+  '';
+
   installPhase = ''
     runHook preInstall
 
@@ -106,7 +146,12 @@ for card in /sys/class/drm/card[0-9]*; do
   fi
 done
 if [ -n "$IGPU_CARD" ] && [ -n "$IGPU_RENDER" ] && [ -e "$IGPU_CARD" ] && [ -e "$IGPU_RENDER" ]; then
-  exec @bwrap@ --dev-bind / / --tmpfs /dev/dri \
+  exec @bwrap@ --dev-bind / / \
+    --tmpfs /usr/bin \
+    --ro-bind /usr/bin/env /usr/bin/env \
+    --ro-bind "@bwrap@" /usr/bin/bwrap \
+    --ro-bind "@prlimit@" /usr/bin/prlimit \
+    --tmpfs /dev/dri \
     --dev-bind "$IGPU_CARD" "$IGPU_CARD" \
     --dev-bind "$IGPU_RENDER" "$IGPU_RENDER" \
     "@strata_gapps@" "$@"
@@ -115,6 +160,7 @@ exec "@strata_gapps@" "$@"
 EOF
     substituteInPlace "$out/bin/strata" \
       --replace-fail '@bwrap@' "${bubblewrap}/bin/bwrap" \
+      --replace-fail '@prlimit@' "${lib.getBin util-linux}/bin/prlimit" \
       --replace-fail '@strata_gapps@' "$out/bin/.strata-gapps"
     chmod +x "$out/bin/strata"
   '';
