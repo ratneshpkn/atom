@@ -149,11 +149,19 @@ in
     serviceConfig = {
       Type = "oneshot";
       ExecStart = pkgs.writeShellScript "g14-power-tune" ''
+        AC_ONLINE=$(cat /sys/class/power_supply/AC0/online 2>/dev/null || cat /sys/class/power_supply/ACAD/online 2>/dev/null || echo 1)
+        STATE_FILE=/run/g14-power-tune.state
+        # ASUS EC emits periodic Mains change events (e.g. at 85% charge limit) without AC state changing.
+        # Skip re-applying unless AC_ONLINE actually transitioned so we don't trigger DRM modesets / dGPU wakes.
+        if [ -f "$STATE_FILE" ] && [ "$(cat "$STATE_FILE" 2>/dev/null)" = "$AC_ONLINE" ]; then
+          exit 0
+        fi
+        printf '%s\n' "$AC_ONLINE" > "$STATE_FILE"
+
         ${pkgs.asusctl}/bin/asusctl battery limit 85 || true
         ${pkgs.asusctl}/bin/asusctl profile set -a Balanced || true
         ${pkgs.asusctl}/bin/asusctl profile set -b Quiet || true
         ${pkgs.coreutils}/bin/sleep 1
-        AC_ONLINE=$(cat /sys/class/power_supply/AC0/online 2>/dev/null || cat /sys/class/power_supply/ACAD/online 2>/dev/null || echo 1)
         if [ "$AC_ONLINE" = "0" ]; then
           ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set power-saver || true
           for p in /sys/class/drm/card*-eDP-*/amdgpu/panel_power_savings; do
