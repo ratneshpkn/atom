@@ -138,6 +138,7 @@ in
     })
     libreoffice
     brave
+    google-chrome
     localsend
     qbittorrent
     mpv
