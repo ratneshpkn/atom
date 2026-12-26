@@ -90,7 +90,6 @@ in
     quickshell
     swaynotificationcenter
     rofi
-    fuzzel
     walker
     elephant
 
@@ -202,7 +201,7 @@ in
     repoLink = name:
       config.lib.file.mkOutOfStoreSymlink "${flakeRoot}/config/${name}";
   in lib.genAttrs
-    [ "hypr" "waybar" "quickshell" "rofi" "fuzzel" "walker" "swaync" "ghostty" "btop" "scripts" "uwsm" ]
+    [ "hypr" "waybar" "quickshell" "rofi" "walker" "swaync" "ghostty" "btop" "scripts" "uwsm" ]
     (name: { source = repoLink name; });
 
   programs.zsh = {
