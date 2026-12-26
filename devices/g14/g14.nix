@@ -25,6 +25,18 @@ let
         ;;
     esac
   '';
+
+  # Switch the internal G14 panel between 60Hz (battery) and 120Hz (AC) in any live Hyprland session.
+  setRefresh = pkgs.writeShellScript "g14-set-refresh" ''
+    HZ="''${1:-120}"
+    for sock in /run/user/1000/hypr/*/.socket.sock; do
+      [ -S "$sock" ] || continue
+      SIG="$(basename "$(dirname "$sock")")"
+      ${pkgs.util-linux}/bin/runuser -u r -- \
+        env XDG_RUNTIME_DIR=/run/user/1000 HYPRLAND_INSTANCE_SIGNATURE="$SIG" \
+        ${pkgs.hyprland}/bin/hyprctl keyword monitor "desc:Thermotrex Corporation TL140ADXP01,2560x1600@''${HZ},auto,1.6" >/dev/null 2>&1 || true
+    done
+  '';
 in
 {
   imports = [
@@ -140,13 +152,14 @@ in
         ${pkgs.asusctl}/bin/asusctl battery limit 85 || true
         ${pkgs.asusctl}/bin/asusctl profile set -a Balanced || true
         ${pkgs.asusctl}/bin/asusctl profile set -b Quiet || true
+        ${pkgs.coreutils}/bin/sleep 1
         AC_ONLINE=$(cat /sys/class/power_supply/AC0/online 2>/dev/null || cat /sys/class/power_supply/ACAD/online 2>/dev/null || echo 1)
         if [ "$AC_ONLINE" = "0" ]; then
-          echo 0 > /sys/devices/system/cpu/cpufreq/boost 2>/dev/null || true
           ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set power-saver || true
+          ${setRefresh} 60
         else
-          echo 1 > /sys/devices/system/cpu/cpufreq/boost 2>/dev/null || true
           ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set balanced || true
+          ${setRefresh} 120
         fi
         ${applyLimits}
       '';
@@ -179,8 +192,7 @@ in
   };
 
   services.udev.extraRules = ''
-    SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ATTR{online}=="0", RUN+="${pkgs.bash}/bin/bash -c 'echo 0 > /sys/devices/system/cpu/cpufreq/boost; ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set power-saver'"
-    SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ATTR{online}=="1", RUN+="${pkgs.bash}/bin/bash -c 'echo 1 > /sys/devices/system/cpu/cpufreq/boost; ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set balanced; ${applyLimits}'"
+    ACTION=="change", SUBSYSTEM=="power_supply", ATTR{type}=="Mains", RUN+="${pkgs.systemd}/bin/systemctl --no-block restart g14-power-tune.service"
     # Keep ASUS ROG Azoth 2.4GHz wireless receiver (0b05:1a85) awake (prevents USB autosuspend dropouts)
     ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0b05", ATTR{idProduct}=="1a85", TEST=="power/control", ATTR{power/control}="on"
   '';
