@@ -1,8 +1,8 @@
 /* Velvet (Catppuccin Mocha) — dark glass.
    Surface tokens use rgba so Hyprland's blur can show through. */
-@define-color background          rgba(21, 23, 29, 0.88);
+@define-color background          rgba(21, 23, 29, 0.96);
 @define-color background-solid    #15171d;
-@define-color background-alt      rgba(29, 32, 41, 0.90);
+@define-color background-alt      rgba(29, 32, 41, 0.96);
 @define-color background-alt-solid #2e3242;
 @define-color foreground          #f3f1f5;
 @define-color selected            #6d28d9;

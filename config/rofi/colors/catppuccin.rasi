@@ -1,6 +1,6 @@
 /* Velvet (Catppuccin Mocha) — dark glass */
 * {
-    background:       #15171dc8;  /* Velvet glass background */
+    background:       #15171df5;  /* Velvet matte surface */
     background-alt:   #f3f1f50f;  /* subtle translucent input */
     surface-selected: #6d28d92b;  /* deep Velvet accent tint */
     border-color:     #f3f1f51f;  /* hairline glass border */

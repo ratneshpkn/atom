@@ -10,7 +10,7 @@ ShellRoot {
     id: root
 
     // Velvet (Catppuccin Mocha) dark glass tokens
-    readonly property color colBg:          "#e815171d"
+    readonly property color colBg:          "#f515171d"
     readonly property color colSurface:     "#14f3f1f5"
     readonly property color colSurfaceHov:  "#20f3f1f5"
     readonly property color colBorder:      "#22f3f1f5"
