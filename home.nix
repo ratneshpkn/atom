@@ -66,6 +66,7 @@ in
       name = "adw-gtk3-dark";
     };
     gtk3.extraConfig.gtk-application-prefer-dark-theme = 1;
+    gtk4.theme = null;
     gtk4.extraConfig.gtk-application-prefer-dark-theme = 1;
     gtk3.extraCss = velvetCss;
     gtk4.extraCss = velvetCss;

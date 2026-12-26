@@ -53,8 +53,8 @@ if [[ -f /var/lib/swapfile ]]; then
   printf '%s' "$OFFSET" | sudo tee /etc/nixos/resume-offset >/dev/null
 fi
 
-sudo nixos-rebuild switch --flake ".#${NIX_DEVICE}" --impure
-
-# Flush Qt6's SDDM QML disk cache after rebuilds: Nix store files all share
+# Flush Qt6's SDDM QML disk cache before switching: Nix store files all share
 # mtime 1970-01-01, so Qt6 otherwise keeps serving stale Main.qml bytecode.
 sudo rm -rf /var/lib/sddm/.cache
+
+sudo nixos-rebuild switch --flake ".#${NIX_DEVICE}" --impure
