@@ -1,4 +1,4 @@
-# Velvet — colors are generated from nixos/config/theme/tokens.toml
+# Velvet — colors are generated from velvet theme/tokens.toml
 # Matte Velvet base + dynamic accent + Catppuccin ANSI.
 
 font-family = JetBrainsMono Nerd Font

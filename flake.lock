@@ -38,7 +38,23 @@
     "root": {
       "inputs": {
         "home-manager": "home-manager",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "velvet": "velvet"
+      }
+    },
+    "velvet": {
+      "locked": {
+        "lastModified": 1798297459,
+        "narHash": "sha256-nDJw+S0adSLK+nNpGfNqRdiSGzLhLkJdTdQX78njGuk=",
+        "owner": "ratneshpkn",
+        "repo": "velvet",
+        "rev": "3637c20f309224b273d8f0084496f6bf3aa6cb4e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ratneshpkn",
+        "repo": "velvet",
+        "type": "github"
       }
     }
   },

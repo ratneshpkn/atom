@@ -1,65 +1,15 @@
 { config, pkgs, lib, ... }:
-
-let
-  tokens = builtins.fromTOML (builtins.readFile ./config/theme/tokens.toml);
-  sem = tokens.semantic;
-
-  sddmMainQml = pkgs.replaceVars ./sddm/theme/Main.qml {
-    bg = sem.bg;
-    text = sem.text;
-    accent = sem.accent;
-    accent_hover = sem.accent_hover;
-    accent_mid = sem.accent_mid;
-    accent_mid_hover = sem.accent_hover_mid;
-    accent_wine = sem.accent_wine;
-    accent_wine_hover = sem.accent_hover_wine;
-    on_accent = sem.on_accent;
-    error = sem.error;
-    urgent = sem.urgent;
-  };
-
-  sddm-theme-atom = pkgs.stdenvNoCC.mkDerivation {
-    pname = "sddm-theme-atom";
-    version = "1.0.0";
-    src = ./sddm/theme;
-    dontBuild = true;
-    installPhase = ''
-      runHook preInstall
-      mkdir -p $out/share/sddm/themes/atom
-      cp -r $src/. $out/share/sddm/themes/atom/
-      install -m644 ${sddmMainQml} $out/share/sddm/themes/atom/Main.qml
-      runHook postInstall
-    '';
-  };
-
-  grub-theme-velvet = pkgs.stdenvNoCC.mkDerivation {
-    pname = "grub-theme-velvet";
-    version = "1.0.0";
-    src = pkgs.catppuccin-grub;
-    nativeBuildInputs = [ pkgs.imagemagick ];
-    dontBuild = true;
-    installPhase = ''
-      runHook preInstall
-      mkdir -p $out
-      cp -r $src/. $out/
-      chmod -R u+w $out
-
-      # Recolor GRUB to Velvet; force truecolor PNG24/PNG32 (GRUB2 rejects indexed PNGs)
-      magick -size 640x480 xc:"${sem.bg}" PNG24:$out/background.png
-      for f in select_w.png select_c.png select_e.png; do
-        magick $out/$f -fill "${sem.accent}" -colorize 100 PNG32:$out/$f
-      done
-
-      substituteInPlace $out/theme.txt \
-        --replace-fail '#1E1E2E' '${sem.bg}' \
-        --replace-fail 'selected_item_color = "#CDD6F4"' 'selected_item_color = "${sem.on_accent}"' \
-        --replace-fail 'item_color = "#CDD6F4"' 'item_color = "${sem.text_muted}"' \
-        --replace-fail '  color = "#CDD6F4"' '  color = "${sem.text_muted}"'
-      runHook postInstall
-    '';
-  };
-in
 {
+  theme = {
+    sddm = {
+      enable = true;
+      name = "atom";
+      backgroundOwner = "r";
+      backgroundGroup = "users";
+    };
+    grub.enable = true;
+  };
+
   boot.loader.grub = {
     enable = true;
     efiSupport = true;
@@ -67,7 +17,6 @@ in
     useOSProber = true;
     configurationLimit = 5;
     gfxmodeEfi = "1920x1200";
-    theme = grub-theme-velvet;
   };
   boot.loader.efi = {
     canTouchEfiVariables = true;
@@ -168,17 +117,6 @@ in
     withUWSM = true;
   };
 
-  services.displayManager.sddm = {
-    enable = true;
-    wayland.enable = true;
-    package = pkgs.kdePackages.sddm;
-    theme = "atom";
-    extraPackages = with pkgs.kdePackages; [
-      qtsvg
-      qtmultimedia
-      qtvirtualkeyboard
-    ];
-  };
   services.flatpak.enable = true;
   systemd.services.flatpak-repo = {
     wantedBy = [ "multi-user.target" ];
@@ -292,7 +230,6 @@ in
     git
     glib
     distrobox
-    sddm-theme-atom
     ntfs3g
     lutris
     protonup-qt

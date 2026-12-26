@@ -1,6 +1,6 @@
 -- Refer to https://wiki.hypr.land/configuring/core/config-options/
 
--- Colors are generated from nixos/config/theme/tokens.toml.
+-- Colors are generated from velvet theme/tokens.toml.
 local home = os.getenv("HOME") or ""
 local themeColors = dofile(home .. "/.config/atom/theme/active/hypr-colors.lua")
 local activeBorderColor = themeColors.active_border

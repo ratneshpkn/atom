@@ -7,9 +7,12 @@
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    velvet = {
+      url = "github:ratneshpkn/velvet";
+    };
   };
 
-  outputs = { self, nixpkgs, home-manager, ... }:
+  outputs = { self, nixpkgs, home-manager, velvet, ... }:
     let
       lib = nixpkgs.lib;
 
@@ -29,11 +32,13 @@
           ./configuration.nix
           ./devices/${device}/${device}.nix
           ./app-config.nix
+          velvet.nixosModules.default
           home-manager.nixosModules.home-manager
           {
             home-manager = {
               useGlobalPkgs = true;
               useUserPackages = true;
+              sharedModules = [ velvet.homeManagerModules.default ];
               users.r = import ./home.nix;
               extraSpecialArgs = { inherit flakeRoot; };
               backupFileExtension = "backup";
