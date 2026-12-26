@@ -20,10 +20,19 @@ Rectangle {
             return sessionModel.lastIndex;
         return 0;
     }
+    property string sessionName: {
+        if (typeof sessionModel !== "undefined" && sessionModel.count > 0) {
+            const idx = Math.max(0, root.sessionIndex);
+            const name = sessionModel.data(sessionModel.index(idx, 0), Qt.DisplayRole);
+            if (name && name.length > 0)
+                return name;
+        }
+        return "Hyprland";
+    }
     property int failCount: 0
     property bool authenticating: false
 
-    // Blurred wallpaper background
+    // Optional blurred wallpaper background (plain #15171d when unset)
     Image {
         id: background
         anchors.fill: parent
@@ -39,319 +48,271 @@ Rectangle {
     MultiEffect {
         anchors.fill: background
         source: background
+        visible: background.status === Image.Ready
         blurEnabled: true
-        blur: 0.9
+        blur: 0.85
         blurMax: 64
-        brightness: -0.30
+        brightness: -0.28
         contrast: 0.94
-        saturation: 0.55
+        saturation: 0.65
         autoPaddingEnabled: false
     }
 
-    // Velvet glass scrim (plain background over wallpaper)
+    // Subtle dark scrim over wallpaper
     Rectangle {
         anchors.fill: parent
         color: "#15171d"
-        opacity: 0.50
+        opacity: background.status === Image.Ready ? 0.48 : 0.0
     }
 
-    // Centered clock + frosted login card
+    // Left-aligned frameless Thyx-inspired Velvet stack
     Column {
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: -16
+        id: mainStack
+        width: 284
+        x: Math.max(88, Math.round(parent.width * 0.13))
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: -8
         spacing: 28
 
-        // Minimal clock & date header
+        // Date above oversized bold geometric sans clock
         Column {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 6
-
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 0
-
-                Text {
-                    id: hourLabel
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 104
-                    font.weight: Font.ExtraBold
-                    font.letterSpacing: -2
-                    color: "#f3f1f5"
-                    text: Qt.formatDateTime(new Date(), "HH")
-                }
-
-                Text {
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 104
-                    font.weight: Font.Light
-                    color: "#9e1828"
-                    text: ":"
-                }
-
-                Text {
-                    id: minuteLabel
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 104
-                    font.weight: Font.Thin
-                    font.letterSpacing: -1
-                    color: "#9ea3b8"
-                    text: Qt.formatDateTime(new Date(), "mm")
-                }
-            }
-
-            // Accent gradient divider under clock
-            Rectangle {
-                width: 96
-                height: 2
-                radius: 1
-                anchors.horizontalCenter: parent.horizontalCenter
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#6d28d9" }
-                    GradientStop { position: 0.55; color: "#881b56" }
-                    GradientStop { position: 1.0; color: "#9e1828" }
-                }
-                opacity: 0.95
-            }
+            width: parent.width
+            spacing: 4
 
             Text {
                 id: dateLabel
-                anchors.horizontalCenter: parent.horizontalCenter
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 13
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                font.family: "Plus Jakarta Sans"
+                font.pixelSize: 16
                 font.weight: Font.Light
-                font.letterSpacing: 3.2
-                color: Qt.rgba(158 / 255, 163 / 255, 184 / 255, 0.72)
-                text: Qt.formatDateTime(new Date(), "dddd · dd MMMM").toUpperCase()
+                color: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.66)
+                text: Qt.formatDateTime(new Date(), "dddd, MMMM d")
+            }
+
+            Text {
+                id: clockLabel
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                font.family: "Plus Jakarta Sans"
+                font.pixelSize: 82
+                font.weight: Font.Bold
+                font.letterSpacing: -2.5
+                color: "#f3f1f5"
+                text: Qt.formatDateTime(new Date(), "HH:mm")
             }
         }
 
-        // Frosted glass card (Velvet #15171d translucent)
-        Rectangle {
-            id: loginCard
-            width: 324
-            height: failLabel.visible ? 168 : 144
-            radius: 8
-            color: Qt.rgba(21 / 255, 23 / 255, 29 / 255, 0.72)
-            border.width: 1
-            border.color: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.12)
-            anchors.horizontalCenter: parent.horizontalCenter
+        // Translucent 8px inputs + alternate accent Login button
+        Column {
+            width: parent.width
+            spacing: 12
 
-            Behavior on height {
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            // Username field
+            Rectangle {
+                width: parent.width
+                height: 42
+                radius: 8
+                color: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.07)
+                border.width: 1
+                border.color: userInput.activeFocus
+                    ? Qt.rgba(127 / 255, 90 / 255, 240 / 255, 0.60)
+                    : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.08)
+
+                Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                TextField {
+                    id: userInput
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    text: root.targetUser
+                    enabled: !root.authenticating
+                    color: "#f3f1f5"
+                    selectionColor: Qt.rgba(109 / 255, 40 / 255, 217 / 255, 0.45)
+                    selectedTextColor: "#f3f1f5"
+                    placeholderText: "Username"
+                    placeholderTextColor: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.40)
+                    font.family: "Plus Jakarta Sans"
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                    horizontalAlignment: TextInput.AlignHCenter
+                    verticalAlignment: TextInput.AlignVCenter
+                    background: Item {}
+                    onTextChanged: root.targetUser = text
+                    onAccepted: passwordInput.forceActiveFocus()
+                }
             }
 
-            // Subtle top accent hairline gradient
+            // Password field
             Rectangle {
-                width: 64
-                height: 2
-                radius: 1
+                id: passwordBox
+                width: parent.width
+                height: 42
+                radius: 8
+                color: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.07)
+                border.width: 1
+                border.color: root.failCount > 0 && passwordInput.text.length === 0
+                    ? "#9e1828"
+                    : passwordInput.activeFocus
+                        ? Qt.rgba(127 / 255, 90 / 255, 240 / 255, 0.65)
+                        : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.08)
+
+                Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                TextField {
+                    id: passwordInput
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    focus: true
+                    enabled: !root.authenticating
+                    echoMode: TextInput.Password
+                    passwordCharacter: "\u2022"
+                    color: "#f3f1f5"
+                    selectionColor: Qt.rgba(109 / 255, 40 / 255, 217 / 255, 0.45)
+                    selectedTextColor: "#f3f1f5"
+                    placeholderText: root.authenticating ? "Unlocking..." : "Password"
+                    placeholderTextColor: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.40)
+                    font.family: "Plus Jakarta Sans"
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                    horizontalAlignment: TextInput.AlignHCenter
+                    verticalAlignment: TextInput.AlignVCenter
+                    background: Item {}
+                    onAccepted: root.attemptLogin()
+                }
+            }
+
+            // Alternate accent gradient Login CTA button
+            Rectangle {
+                id: loginBtn
+                width: parent.width
+                height: 42
+                radius: 8
+                opacity: root.authenticating ? 0.65 : (loginMouse.pressed ? 0.88 : 1.0)
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#6d28d9" }
-                    GradientStop { position: 0.55; color: "#881b56" }
-                    GradientStop { position: 1.0; color: "#9e1828" }
+                    GradientStop { position: 0.0; color: loginMouse.containsMouse ? "#7c3aed" : "#6d28d9" }
+                    GradientStop { position: 0.55; color: loginMouse.containsMouse ? "#9d1e63" : "#881b56" }
+                    GradientStop { position: 1.0; color: loginMouse.containsMouse ? "#b81d2f" : "#9e1828" }
                 }
-                anchors.top: parent.top
-                anchors.horizontalCenter: parent.horizontalCenter
-                opacity: 0.95
-            }
 
-            Column {
-                anchors.fill: parent
-                anchors.margins: 22
-                spacing: 14
+                Behavior on opacity { NumberAnimation { duration: 120 } }
 
                 Text {
-                    id: userLabel
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 14
-                    font.weight: Font.Medium
-                    font.letterSpacing: 0.8
-                    color: Qt.rgba(245 / 255, 243 / 255, 240 / 255, 0.86)
-                    text: root.targetUser.length > 0 ? root.targetUser : "Sign in"
-                }
-
-                // Translucent password input
-                Rectangle {
-                    id: passwordBox
-                    width: parent.width
-                    height: 44
-                    radius: 6
-                    color: Qt.rgba(245 / 255, 243 / 255, 240 / 255, 0.06)
-                    border.width: 1
-                    border.color: root.failCount > 0 && passwordInput.text.length === 0
-                        ? "#9e1828"
-                        : passwordInput.activeFocus
-                            ? Qt.rgba(127 / 255, 90 / 255, 240 / 255, 0.60)
-                            : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.10)
-
-                    Behavior on border.color {
-                        ColorAnimation { duration: 140 }
-                    }
-
-                    TextField {
-                        id: passwordInput
-                        anchors.left: parent.left
-                        anchors.right: submitBtn.left
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 4
-                        focus: true
-                        enabled: !root.authenticating
-                        echoMode: TextInput.Password
-                        passwordCharacter: "\u2022"
-                        color: "#f5f3f0"
-                        selectionColor: Qt.rgba(109 / 255, 40 / 255, 217 / 255, 0.40)
-                        selectedTextColor: "#f5f3f0"
-                        placeholderText: root.authenticating ? "Unlocking..." : "Password"
-                        placeholderTextColor: Qt.rgba(213 / 255, 211 / 255, 208 / 255, 0.38)
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 14
-                        horizontalAlignment: TextInput.AlignLeft
-                        verticalAlignment: TextInput.AlignVCenter
-                        background: Item {}
-                        onAccepted: root.attemptLogin()
-                    }
-
-                    Rectangle {
-                        id: submitBtn
-                        width: 34
-                        height: 34
-                        radius: 6
-                        anchors.right: parent.right
-                        anchors.rightMargin: 5
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: submitMouse.containsMouse && passwordInput.text.length > 0
-                            ? Qt.rgba(109 / 255, 40 / 255, 217 / 255, 0.30)
-                            : "transparent"
-
-                        Behavior on color { ColorAnimation { duration: 100 } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 15
-                            color: passwordInput.text.length > 0
-                                ? "#cba6f7"
-                                : Qt.rgba(213 / 255, 211 / 255, 208 / 255, 0.28)
-                            text: "󰁔"
-                        }
-
-                        MouseArea {
-                            id: submitMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.attemptLogin()
-                        }
-                    }
-                }
-
-                Text {
-                    id: failLabel
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
-                    color: "#f38ba8"
-                    visible: root.failCount > 0
-                    text: visible ? "Incorrect password (" + root.failCount + ")" : ""
-                }
-            }
-        }
-    }
-
-    // Bottom-left host indicator
-    Text {
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: 28
-        anchors.bottomMargin: 24
-        font.family: "JetBrainsMono Nerd Font"
-        font.pixelSize: 12
-        font.letterSpacing: 1.0
-        color: Qt.rgba(213 / 255, 211 / 255, 208 / 255, 0.44)
-        text: typeof sddm !== "undefined" && sddm.hostName ? sddm.hostName.toUpperCase() : ""
-    }
-
-    // Bottom-right power controls
-    Row {
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.rightMargin: 24
-        anchors.bottomMargin: 20
-        spacing: 6
-
-        component PowerAction: Rectangle {
-            property string icon: ""
-            property string label: ""
-            signal triggered()
-
-            width: actionRow.implicitWidth + 20
-            height: 32
-            radius: 6
-            color: actionMouse.containsMouse
-                ? Qt.rgba(21 / 255, 23 / 255, 29 / 255, 0.78)
-                : "transparent"
-            border.width: actionMouse.containsMouse ? 1 : 0
-            border.color: Qt.rgba(127 / 255, 90 / 255, 240 / 255, 0.45)
-
-            Behavior on color { ColorAnimation { duration: 100 } }
-
-            Row {
-                id: actionRow
-                anchors.centerIn: parent
-                spacing: 6
-
-                Text {
-                    font.family: "JetBrainsMono Nerd Font"
+                    anchors.centerIn: parent
+                    font.family: "Plus Jakarta Sans"
                     font.pixelSize: 13
-                    color: actionMouse.containsMouse
-                        ? "#cba6f7"
-                        : Qt.rgba(213 / 255, 211 / 255, 208 / 255, 0.50)
-                    text: icon
+                    font.weight: Font.SemiBold
+                    font.letterSpacing: 0.3
+                    color: "#ffffff"
+                    text: root.authenticating ? "Signing in..." : "Login"
                 }
 
-                Text {
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
-                    color: actionMouse.containsMouse
-                        ? "#f5f3f0"
-                        : Qt.rgba(213 / 255, 211 / 255, 208 / 255, 0.50)
-                    text: label
+                MouseArea {
+                    id: loginMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.attemptLogin()
                 }
             }
 
-            MouseArea {
-                id: actionMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: triggered()
+            Text {
+                id: failLabel
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                font.family: "Plus Jakarta Sans"
+                font.pixelSize: 12
+                color: "#f38ba8"
+                visible: root.failCount > 0
+                text: visible ? "Incorrect password (" + root.failCount + ")" : ""
             }
         }
 
-        PowerAction {
-            icon: ""
-            label: "Sleep"
-            onTriggered: if (typeof sddm !== "undefined") sddm.suspend()
-        }
+        // Minimal thin-icon power row directly below the form
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 28
+            topPadding: 8
 
-        PowerAction {
-            icon: ""
-            label: "Reboot"
-            onTriggered: if (typeof sddm !== "undefined") sddm.reboot()
-        }
+            component PowerAction: Item {
+                property string icon: ""
+                property string label: ""
+                signal triggered()
 
-        PowerAction {
-            icon: ""
-            label: "Power"
-            onTriggered: if (typeof sddm !== "undefined") sddm.powerOff()
+                width: 58
+                height: 44
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 17
+                        color: actionMouse.containsMouse
+                            ? "#7f5af0"
+                            : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.56)
+                        text: icon
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        font.family: "Plus Jakarta Sans"
+                        font.pixelSize: 11
+                        font.weight: Font.Normal
+                        color: actionMouse.containsMouse
+                            ? "#f3f1f5"
+                            : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.45)
+                        text: label
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                    }
+                }
+
+                MouseArea {
+                    id: actionMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: triggered()
+                }
+            }
+
+            PowerAction {
+                icon: ""
+                label: "Shutdown"
+                onTriggered: if (typeof sddm !== "undefined") sddm.powerOff()
+            }
+
+            PowerAction {
+                icon: ""
+                label: "Restart"
+                onTriggered: if (typeof sddm !== "undefined") sddm.reboot()
+            }
+
+            PowerAction {
+                icon: ""
+                label: "Sleep"
+                onTriggered: if (typeof sddm !== "undefined") sddm.suspend()
+            }
         }
+    }
+
+    // Subtle bottom session indicator aligned with the left stack
+    Text {
+        x: mainStack.x
+        width: mainStack.width
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 28
+        horizontalAlignment: Text.AlignHCenter
+        font.family: "Plus Jakarta Sans"
+        font.pixelSize: 11
+        color: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.34)
+        text: "Environment (" + root.sessionName + ")"
     }
 
     Timer {
@@ -361,9 +322,8 @@ Rectangle {
         repeat: true
         onTriggered: {
             const now = new Date();
-            hourLabel.text = Qt.formatDateTime(now, "HH");
-            minuteLabel.text = Qt.formatDateTime(now, "mm");
-            dateLabel.text = Qt.formatDateTime(now, "dddd · dd MMMM").toUpperCase();
+            clockLabel.text = Qt.formatDateTime(now, "HH:mm");
+            dateLabel.text = Qt.formatDateTime(now, "dddd, MMMM d");
         }
     }
 
