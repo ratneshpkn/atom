@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Sync ~/Apps/*.AppImage into ~/.local/share/applications/appimage-*.desktop for Walker."""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+APPS_DIR = Path.home() / "Apps"
+DESKTOP_DIR = Path.home() / ".local/share/applications"
+ICON_PNG_DIR = Path.home() / ".local/share/icons/hicolor/256x256/apps"
+ICON_SVG_DIR = Path.home() / ".local/share/icons/hicolor/scalable/apps"
+PREFIX = "appimage-"
+
+# Extra search keywords keyed by slug substring
+EXTRA_KEYWORDS = {
+    "antigravity": ["agy"],
+}
+
+
+def slugify(name: str) -> str:
+    s = re.sub(r"[^a-zA-Z0-9]+", "-", name).strip("-").lower()
+    return s or "app"
+
+
+def find_squashfs_offset(img: Path) -> int | None:
+    try:
+        with img.open("rb") as f:
+            head = f.read(4 * 1024 * 1024)
+    except OSError:
+        return None
+    pos = 0
+    while True:
+        idx = head.find(b"hsqs", pos)
+        if idx == -1:
+            return None
+        r = subprocess.run(
+            ["unsquashfs", "-o", str(idx), "-l", str(img)],
+            capture_output=True,
+            text=True,
+        )
+        if r.returncode == 0:
+            return idx
+        pos = idx + 4
+
+
+def extract_metadata(img: Path, tmp: Path) -> tuple[Path | None, Path | None]:
+    offset = find_squashfs_offset(img)
+    if offset is None:
+        return None, None
+
+    r = subprocess.run(
+        ["unsquashfs", "-o", str(offset), "-l", str(img)],
+        capture_output=True,
+        text=True,
+    )
+    if r.returncode != 0:
+        return None, None
+
+    top_files = [
+        line.removeprefix("squashfs-root/")
+        for line in r.stdout.splitlines()
+        if line.startswith("squashfs-root/") and line.count("/") == 1
+    ]
+
+    desktop_rel = next((f for f in top_files if f.endswith(".desktop")), None)
+    icon_rel = next(
+        (f for f in top_files if f.endswith((".png", ".svg")) and not f.startswith(".")),
+        None,
+    )
+    if icon_rel is None and ".DirIcon" in top_files:
+        icon_rel = ".DirIcon"
+
+    to_extract = [f for f in (desktop_rel, icon_rel) if f]
+    if not to_extract:
+        return None, None
+
+    subprocess.run(
+        ["unsquashfs", "-o", str(offset), "-f", "-d", str(tmp), str(img), *to_extract],
+        capture_output=True,
+    )
+
+    def resolve_extracted(rel: str | None) -> Path | None:
+        if not rel:
+            return None
+        cand = tmp / rel
+        if cand.is_symlink():
+            target = os.readlink(cand).lstrip("/")
+            subprocess.run(
+                ["unsquashfs", "-o", str(offset), "-f", "-d", str(tmp), str(img), target],
+                capture_output=True,
+            )
+            return (tmp / target) if (tmp / target).is_file() else None
+        return cand if cand.is_file() else None
+
+    return resolve_extracted(desktop_rel), resolve_extracted(icon_rel)
+
+
+def write_desktop_entry(img: Path, slug: str, force: bool = False) -> None:
+    desktop_out = DESKTOP_DIR / f"{PREFIX}{slug}.desktop"
+    if not force and desktop_out.exists():
+        if desktop_out.stat().st_mtime >= img.stat().st_mtime:
+            return
+
+    icon_name = "application-x-executable"
+    raw_lines: list[str] = []
+
+    with tempfile.TemporaryDirectory(prefix="sync-appimages-") as td:
+        tmp = Path(td)
+        desktop_src, icon_src = extract_metadata(img, tmp)
+
+        if icon_src and icon_src.is_file():
+            is_svg = icon_src.suffix.lower() == ".svg" or icon_src.read_bytes()[:64].lstrip().startswith(b"<")
+            if is_svg:
+                ICON_SVG_DIR.mkdir(parents=True, exist_ok=True)
+                icon_dest = ICON_SVG_DIR / f"{PREFIX}{slug}.svg"
+            else:
+                ICON_PNG_DIR.mkdir(parents=True, exist_ok=True)
+                icon_dest = ICON_PNG_DIR / f"{PREFIX}{slug}.png"
+            shutil.copy2(icon_src, icon_dest)
+            icon_name = str(icon_dest)
+
+        if desktop_src and desktop_src.is_file():
+            raw_lines = desktop_src.read_text(errors="replace").splitlines()
+
+    exec_cmd = f'appimage-run "{img}" %U'
+    extra_kw = [slug]
+    for key, kws in EXTRA_KEYWORDS.items():
+        if key in slug:
+            extra_kw.extend(kws)
+
+    if not raw_lines:
+        pretty_name = img.stem.replace("-", " ").replace("_", " ").strip()
+        content = "\n".join([
+            "[Desktop Entry]",
+            "Type=Application",
+            f"Name={pretty_name}",
+            f"Exec={exec_cmd}",
+            f"Icon={icon_name}",
+            f"Keywords={';'.join(extra_kw)};",
+            "Terminal=false",
+            "",
+        ])
+    else:
+        out_lines: list[str] = []
+        in_main = False
+        has_exec = False
+        has_icon = False
+        has_keywords = False
+        for line in raw_lines:
+            stripped = line.strip()
+            if stripped.startswith("["):
+                if in_main:
+                    if not has_exec:
+                        out_lines.append(f"Exec={exec_cmd}")
+                    if not has_icon:
+                        out_lines.append(f"Icon={icon_name}")
+                    if not has_keywords:
+                        out_lines.append(f"Keywords={';'.join(extra_kw)};")
+                in_main = stripped == "[Desktop Entry]"
+                out_lines.append(line)
+                continue
+            if in_main:
+                if stripped.startswith("Exec="):
+                    out_lines.append(f"Exec={exec_cmd}")
+                    has_exec = True
+                    continue
+                if stripped.startswith("Icon="):
+                    out_lines.append(f"Icon={icon_name}")
+                    has_icon = True
+                    continue
+                if stripped.startswith("TryExec="):
+                    continue
+                if stripped.startswith("Keywords="):
+                    existing = stripped.removeprefix("Keywords=").rstrip(";")
+                    merged = ";".join(filter(None, [existing, *extra_kw])) + ";"
+                    out_lines.append(f"Keywords={merged}")
+                    has_keywords = True
+                    continue
+            out_lines.append(line)
+        if in_main:
+            if not has_exec:
+                out_lines.append(f"Exec={exec_cmd}")
+            if not has_icon:
+                out_lines.append(f"Icon={icon_name}")
+            if not has_keywords:
+                out_lines.append(f"Keywords={';'.join(extra_kw)};")
+        content = "\n".join(out_lines) + "\n"
+
+    DESKTOP_DIR.mkdir(parents=True, exist_ok=True)
+    desktop_out.write_text(content)
+
+
+def main() -> None:
+    force = "--force" in sys.argv
+    APPS_DIR.mkdir(parents=True, exist_ok=True)
+    DESKTOP_DIR.mkdir(parents=True, exist_ok=True)
+
+    active_slugs: set[str] = set()
+    for entry in sorted(APPS_DIR.iterdir()):
+        if entry.is_file() and entry.suffix.lower() == ".appimage":
+            slug = slugify(entry.stem)
+            active_slugs.add(slug)
+            write_desktop_entry(entry, slug, force=force)
+
+    # Remove stale managed entries/icons for deleted AppImages
+    for desktop in DESKTOP_DIR.glob(f"{PREFIX}*.desktop"):
+        slug = desktop.stem.removeprefix(PREFIX)
+        if slug not in active_slugs:
+            desktop.unlink(missing_ok=True)
+            (ICON_PNG_DIR / f"{PREFIX}{slug}.png").unlink(missing_ok=True)
+            (ICON_SVG_DIR / f"{PREFIX}{slug}.svg").unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    main()

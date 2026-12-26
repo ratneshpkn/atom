@@ -181,6 +181,9 @@ in
     # services.udisks2 in configuration.nix). Started by the systemd user unit
     # below, which UWSM hooks onto graphical-session.target.
     udiskie
+
+    # Used by sync-appimages to extract .desktop metadata & icons from ~/Apps/*.AppImage
+    squashfsTools
   ];
 
   # Polkit authentication agent (replaces the Arch autostart.conf exec-once line).
@@ -213,6 +216,31 @@ in
       ExecStart = "${pkgs.udiskie}/bin/udiskie --automount --notify --no-tray";
       Restart = "on-failure";
     };
+  };
+
+  # Automatically register/remove ~/Apps/*.AppImage in ~/.local/share/applications/ for Walker
+  systemd.user.services.sync-appimages = {
+    Unit = {
+      Description = "Sync ~/Apps/*.AppImage desktop entries for Walker";
+      After = [ "graphical-session.target" ];
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+    Service = {
+      Type = "oneshot";
+      Environment = "PATH=${lib.makeBinPath [ pkgs.python3 pkgs.squashfsTools pkgs.coreutils ]}";
+      ExecStart = "${config.home.homeDirectory}/.config/scripts/sync-appimages";
+    };
+  };
+
+  systemd.user.paths.sync-appimages = {
+    Unit = {
+      Description = "Watch ~/Apps for added or removed AppImages";
+    };
+    Path = {
+      PathChanged = "%h/Apps";
+      MakeDirectory = true;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
   };
 
   xdg.configFile = let
