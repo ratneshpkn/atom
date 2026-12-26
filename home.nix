@@ -99,6 +99,7 @@ in
     })
     libreoffice
     brave
+    obsidian
     localsend
     qbittorrent
     mpv
