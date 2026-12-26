@@ -9,21 +9,21 @@ import Quickshell.Wayland
 ShellRoot {
     id: root
 
-    // Velvet (Catppuccin Mocha) dark glass tokens
+    // Velvet (Catppuccin Mocha) matte dark tokens
     readonly property color colBg:          "#f515171d"
     readonly property color colSurface:     "#14f3f1f5"
     readonly property color colSurfaceHov:  "#20f3f1f5"
-    readonly property color colBorder:      "#22f3f1f5"
-    readonly property color colAccent:      "#7f5af0"
-    readonly property color colAccentLight: "#cba6f7"
-    readonly property color colAccentTint:  "#2e6d28d9"
-    readonly property color colAccentEdge:  "#807f5af0"
+    readonly property color colBorder:      "#1ff3f1f5"
+    readonly property color colAccent:      "#7c3aed"
+    readonly property color colAccentLight: "#7c3aed"
+    readonly property color colAccentTint:  "#2e7c3aed"
+    readonly property color colAccentEdge:  "#807c3aed"
     readonly property color colText:        "#f3f1f5"
     readonly property color colMuted:       "#99a7abc0"
     readonly property color colSuccess:       "#a6e3a1"
     readonly property color colWarning:      "#f9e2af"
     readonly property color colInfo:        "#89b4fa"
-    readonly property color colAccentSoft:       "#cba6f7"
+    readonly property color colAccentSoft:       "#7c3aed"
 
     // State
     property var monitors: []
@@ -421,15 +421,20 @@ ShellRoot {
             border.color: root.colBorder
             clip: true
 
-            // Signature crimson top hairline
+            // Signature accent top hairline
             Rectangle {
-                width: 56
+                width: 64
                 height: 2
                 radius: 1
-                color: root.colAccent
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "#7c3aed" }
+                    GradientStop { position: 0.55; color: "#881b56" }
+                    GradientStop { position: 1.0; color: "#9e1828" }
+                }
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
-                opacity: 0.9
+                opacity: 0.95
             }
 
             Flickable {
@@ -839,7 +844,15 @@ ShellRoot {
                                             width: volSlider.visualPosition * parent.width
                                             height: parent.height
                                             radius: 2
-                                            color: root.audioMuted ? root.colMuted : root.colAccent
+                                            color: root.colMuted
+                                            gradient: root.audioMuted ? null : velvetGrad
+                                        }
+                                        Gradient {
+                                            id: velvetGrad
+                                            orientation: Gradient.Horizontal
+                                            GradientStop { position: 0.0; color: "#7c3aed" }
+                                            GradientStop { position: 0.55; color: "#881b56" }
+                                            GradientStop { position: 1.0; color: "#9e1828" }
                                         }
                                     }
 
@@ -1105,7 +1118,12 @@ ShellRoot {
                                                 width: brightnessSlider.visualPosition * parent.width
                                                 height: parent.height
                                                 radius: 2
-                                                color: root.colAccent
+                                                gradient: Gradient {
+                                                    orientation: Gradient.Horizontal
+                                                    GradientStop { position: 0.0; color: "#7c3aed" }
+                                                    GradientStop { position: 0.55; color: "#881b56" }
+                                                    GradientStop { position: 1.0; color: "#9e1828" }
+                                                }
                                             }
                                         }
 

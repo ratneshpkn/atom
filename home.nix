@@ -1,4 +1,14 @@
 { config, pkgs, lib, flakeRoot, ... }:
+let
+  atomThemeDir = "${config.home.homeDirectory}/.config/atom/theme";
+  btopThemed = pkgs.writeShellScriptBin "btop" ''
+    theme_dir="${atomThemeDir}/active"
+    if [ -d "$theme_dir" ]; then
+      exec ${pkgs.btop}/bin/btop --themes-dir "$theme_dir" "$@"
+    fi
+    exec ${pkgs.btop}/bin/btop "$@"
+  '';
+in
 {
   home.stateVersion  = "25.11";
 
@@ -9,14 +19,14 @@
     TERMINAL = "ghostty";
     EDITOR   = "vim";
     XCOMPOSEFILE = "$HOME/.XCompose";
-    FZF_DEFAULT_OPTS = "--color=bg+:#1d2029,bg:#15171d,spinner:#cba6f7,hl:#cba6f7,fg:#f3f1f5,header:#89b4fa,info:#7f5af0,pointer:#cba6f7,marker:#a6e3a1,fg+:#f3f1f5,prompt:#7f5af0,hl+:#cba6f7,border:#2e3242";
+    FZF_DEFAULT_OPTS = "--color=bg+:#1d2029,bg:#15171d,spinner:#7c3aed,hl:#7c3aed,fg:#f3f1f5,header:#a7abc0,info:#7c3aed,pointer:#7c3aed,marker:#a6e3a1,fg+:#f3f1f5,prompt:#7c3aed,hl+:#7c3aed,border:#2e3242";
   };
 
   gtk = let
     velvetCss = ''
       /* Velvet (Catppuccin Mocha) */
-      @define-color accent_color #cba6f7;
-      @define-color accent_bg_color #6d28d9;
+      @define-color accent_color #7c3aed;
+      @define-color accent_bg_color #7c3aed;
       @define-color accent_fg_color #ffffff;
       @define-color destructive_color #f38ba8;
       @define-color destructive_bg_color #9e1828;
@@ -30,7 +40,7 @@
       @define-color view_fg_color #f3f1f5;
       @define-color headerbar_bg_color #101218;
       @define-color headerbar_fg_color #f3f1f5;
-      @define-color headerbar_border_color #2e3242;
+      @define-color headerbar_border_color rgba(243, 241, 245, 0.12);
       @define-color card_bg_color #1d2029;
       @define-color card_fg_color #f3f1f5;
       @define-color popover_bg_color #1d2029;
@@ -139,7 +149,7 @@
     kdePackages.qtstyleplugin-kvantum
 
     # CLI niceties carried over from the Arch list
-    btop
+    btopThemed
     fzf
     jq
     unzip
@@ -192,7 +202,7 @@
     repoLink = name:
       config.lib.file.mkOutOfStoreSymlink "${flakeRoot}/config/${name}";
   in lib.genAttrs
-    [ "hypr" "waybar" "quickshell" "rofi" "fuzzel" "walker" "swaync" "scripts" "uwsm" ]
+    [ "hypr" "waybar" "quickshell" "rofi" "fuzzel" "walker" "swaync" "ghostty" "btop" "scripts" "uwsm" ]
     (name: { source = repoLink name; });
 
   programs.zsh = {
@@ -212,18 +222,18 @@
     enableZshIntegration = true;
     settings = {
       add_newline = false;
-      format = "[](#6d28d9)$directory[](fg:#6d28d9 bg:#1d2029)$git_branch$git_status[](fg:#1d2029) ";
+      format = "[](#7c3aed)$directory[](fg:#7c3aed bg:#1d2029)$git_branch$git_status[](fg:#1d2029) ";
       right_format = "$nodejs";
 
       directory = {
-        style = "fg:#f3f1f5 bg:#6d28d9";
+        style = "fg:#f3f1f5 bg:#7c3aed";
         format = "[$path]($style)";
         truncation_length = 1;
         truncate_to_repo = false;
       };
 
       git_branch = {
-        style = "fg:#b4befe bg:#1d2029";
+        style = "fg:#a7abc0 bg:#1d2029";
         symbol = "";
         format = "[ $branch]($style)";
       };
@@ -235,7 +245,7 @@
         behind = "[ ⇣\${count}](fg:#89b4fa bg:#1d2029)";
         staged = "[ +\${count}](fg:#a6e3a1 bg:#1d2029)";
         modified = "[ ~\${count}](fg:#f9e2af bg:#1d2029)";
-        untracked = "[ ?\${count}](fg:#cba6f7 bg:#1d2029)";
+        untracked = "[ ?\${count}](fg:#7c3aed bg:#1d2029)";
         deleted = "[ ✘\${count}](fg:#f38ba8 bg:#1d2029)";
         stashed = "[ \$\${count}](fg:#881b56 bg:#1d2029)";
       };

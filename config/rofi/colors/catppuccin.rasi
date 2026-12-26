@@ -1,15 +1,15 @@
-/* Velvet (Catppuccin Mocha) — dark glass */
+/* Velvet (Catppuccin Mocha) — matte dark */
 * {
     background:       #15171df5;  /* Velvet matte surface */
     background-alt:   #f3f1f50f;  /* subtle translucent input */
-    surface-selected: #6d28d92b;  /* deep Velvet accent tint */
-    border-color:     #f3f1f51f;  /* hairline glass border */
-    border-accent:    #7f5af080;  /* deep purple focus/selection edge */
+    surface-selected: #7c3aed2b;  /* Velvet accent tint */
+    border-color:     #f3f1f51f;  /* translucent white hairline */
+    border-accent:    #7c3aed80;  /* Velvet accent focus/selection edge */
     foreground:       #f3f1f5ff;  /* warm off-white text */
-    foreground-muted: #a7abc099;  /* muted subtext */
-    selected:         #6d28d92b;
-    active:           #7f5af0ff;  /* Velvet accent hover */
-    accent-light:     #cba6f7ff;  /* Catppuccin Mocha mauve */
+    foreground-muted: #a7abc099;  /* unified muted subtext */
+    selected:         #7c3aed2b;
+    active:           #7c3aedff;  /* Velvet accent */
+    accent-light:     #7c3aedff;
     accent-secondary: #881b56ff;  /* alternate accent midpoint */
-    urgent:           #9e1828ff;  /* alternate accent dark crimson */
+    urgent:           #9e1828ff;  /* alternate accent crimson */
 }

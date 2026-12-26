@@ -1,8 +1,7 @@
 @define-color foreground #f3f1f5;
 @define-color background #15171d;
 @define-color surface    #1d2029;
-@define-color accent     #7f5af0;
-@define-color mauve      #cba6f7;
+@define-color accent     #7c3aed;
 
 * {
   background-color: @background;

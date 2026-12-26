@@ -102,8 +102,8 @@ Rectangle {
                 color: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.07)
                 border.width: 1
                 border.color: userInput.activeFocus
-                    ? Qt.rgba(127 / 255, 90 / 255, 240 / 255, 0.60)
-                    : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.08)
+                    ? Qt.rgba(124 / 255, 58 / 255, 237 / 255, 0.65)
+                    : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.12)
 
                 Behavior on border.color { ColorAnimation { duration: 140 } }
 
@@ -115,7 +115,7 @@ Rectangle {
                     text: root.targetUser
                     enabled: !root.authenticating
                     color: "#f3f1f5"
-                    selectionColor: Qt.rgba(109 / 255, 40 / 255, 217 / 255, 0.45)
+                    selectionColor: Qt.rgba(124 / 255, 58 / 255, 237 / 255, 0.45)
                     selectedTextColor: "#f3f1f5"
                     placeholderText: "Username"
                     placeholderTextColor: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.40)
@@ -141,8 +141,8 @@ Rectangle {
                 border.color: root.failCount > 0 && passwordInput.text.length === 0
                     ? "#9e1828"
                     : passwordInput.activeFocus
-                        ? Qt.rgba(127 / 255, 90 / 255, 240 / 255, 0.65)
-                        : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.08)
+                        ? Qt.rgba(124 / 255, 58 / 255, 237 / 255, 0.65)
+                        : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.12)
 
                 Behavior on border.color { ColorAnimation { duration: 140 } }
 
@@ -156,7 +156,7 @@ Rectangle {
                     echoMode: TextInput.Password
                     passwordCharacter: "\u2022"
                     color: "#f3f1f5"
-                    selectionColor: Qt.rgba(109 / 255, 40 / 255, 217 / 255, 0.45)
+                    selectionColor: Qt.rgba(124 / 255, 58 / 255, 237 / 255, 0.45)
                     selectedTextColor: "#f3f1f5"
                     placeholderText: root.authenticating ? "Unlocking..." : "Password"
                     placeholderTextColor: Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.40)
@@ -179,7 +179,7 @@ Rectangle {
                 opacity: root.authenticating ? 0.65 : (loginMouse.pressed ? 0.88 : 1.0)
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: loginMouse.containsMouse ? "#7c3aed" : "#6d28d9" }
+                    GradientStop { position: 0.0; color: loginMouse.containsMouse ? "#8b5cf6" : "#7c3aed" }
                     GradientStop { position: 0.55; color: loginMouse.containsMouse ? "#9d1e63" : "#881b56" }
                     GradientStop { position: 1.0; color: loginMouse.containsMouse ? "#b81d2f" : "#9e1828" }
                 }
@@ -240,7 +240,7 @@ Rectangle {
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 17
                         color: actionMouse.containsMouse
-                            ? "#7f5af0"
+                            ? "#7c3aed"
                             : Qt.rgba(243 / 255, 241 / 255, 245 / 255, 0.56)
                         text: icon
                         Behavior on color { ColorAnimation { duration: 120 } }
