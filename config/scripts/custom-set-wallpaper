@@ -34,6 +34,10 @@ if ! mv -f -- "$tmp" "$WALLPAPER_FILE"; then
     exit 1
 fi
 
+if command -v theme-render >/dev/null 2>&1; then
+    theme-render --wallpaper "$WALLPAPER_FILE" --reload || true
+fi
+
 pkill -x .swaybg-wrapped || pkill -x swaybg || true
 setsid uwsm-app -- swaybg -i "$WALLPAPER_FILE" -m fill >/dev/null 2>&1 &
 

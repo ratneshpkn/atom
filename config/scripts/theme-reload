@@ -1,0 +1,18 @@
+#!/bin/bash
+# Reload runtime apps after theme-render updates ~/.config/atom/theme/active.
+
+if command -v hyprctl >/dev/null 2>&1 && hyprctl version >/dev/null 2>&1; then
+    hyprctl reload >/dev/null 2>&1 || true
+fi
+
+if pgrep -x swaync >/dev/null 2>&1; then
+    swaync-client -rs >/dev/null 2>&1 || true
+fi
+
+if pgrep -x waybar >/dev/null 2>&1; then
+    pkill -x -USR2 waybar 2>/dev/null || true
+fi
+
+# Quickshell watches ~/.config/atom/theme/active/quickshell.json via FileView.
+# Rofi, Walker, btop, Ghostty terminals, hyprlock, and Strata pick up changes on next
+# launch or their own watcher.
