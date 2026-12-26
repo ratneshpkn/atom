@@ -80,6 +80,8 @@ in
   };
 
   networking.networkmanager.enable = true;
+  # Don't stall boot waiting for Wi-Fi association (~7.7s speedup)
+  systemd.services.NetworkManager-wait-online.enable = false;
   # LocalSend discovery (UDP multicast) + transfer/registration (TCP) on 53317.
   networking.firewall.allowedTCPPorts = [ 53317 ];
   networking.firewall.allowedUDPPorts = [ 53317 ];
@@ -197,7 +199,10 @@ in
   programs.seahorse.enable = true;
   services.power-profiles-daemon.enable = true;
   hardware.i2c.enable = true;
-  virtualisation.docker.enable = true;
+  virtualisation.docker = {
+    enable = true;
+    enableOnBoot = false; # Socket-activate on first docker command (~1.9s faster boot)
+  };
 
   # Allow users in the `video` group to adjust screen & keyboard backlights via brightnessctl
   services.udev.extraRules = ''

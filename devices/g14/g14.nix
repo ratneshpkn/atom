@@ -69,13 +69,20 @@ in
     enable32Bit = true;
   };
 
-  # supergfxd's upstream unit declares Before=display-manager.service, which
-  # races the display stack at boot when the system comes up in Integrated
-  # mode and can freeze the console. A short ExecStartPre lets DM init settle
-  # before supergfxd tries to detach the dGPU. Replaces the arch-era
-  # /etc/systemd/system/supergfxd.service.d/delay-start.conf drop-in.
+  # REQUIRED on 2022 all-AMD G14: wait until the Radeon 680M iGPU DRM node and
+  # asus-nb-wmi are ready before supergfxd scans PCI (otherwise supergfxd races
+  # enumeration, misidentifies 07:00.0 as is_dgpu=true, and stalls boot).
+  # Event-driven wait finishes in ~1.5-2s instead of a blind 5s sleep (5s cap).
   systemd.services.supergfxd.serviceConfig.ExecStartPre =
-    "${pkgs.coreutils}/bin/sleep 5";
+    pkgs.writeShellScript "supergfxd-wait-drm" ''
+      for _ in $(${pkgs.coreutils}/bin/seq 1 25); do
+        if [ -e /dev/dri/by-path/pci-0000:07:00.0-card ] && [ -d /sys/devices/platform/asus-nb-wmi ]; then
+          ${pkgs.coreutils}/bin/sleep 0.5
+          exit 0
+        fi
+        ${pkgs.coreutils}/bin/sleep 0.2
+      done
+    '';
 
   # G14 wakes from suspend with the dGPU re-attached even when supergfxd is
   # set to Integrated. Bounce Vfio -> Integrated to power it back off.
