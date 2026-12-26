@@ -15,7 +15,19 @@ read_temp() { [ -r "$1" ] && awk '{ printf "%d", $1/1000 }' "$1"; }
 
 cpu_t=""; gpu_t=""
 if d=$(find_hwmon k10temp); then cpu_t=$(read_temp "$d/temp1_input"); fi
-if d=$(find_hwmon amdgpu);  then gpu_t=$(read_temp "$d/temp1_input"); fi
+# Read active GPU temp without waking a sleeping dGPU: only poll non-boot_vga
+# amdgpu devices when a real workload holds them open (runtime_usage > 0).
+for d in /sys/class/hwmon/hwmon*; do
+    [ -r "$d/name" ] && [ "$(cat "$d/name")" = "amdgpu" ] || continue
+    dev="$d/device"
+    if [ "$(cat "$dev/boot_vga" 2>/dev/null || echo 0)" = "1" ] || \
+       [ "$(cat "$dev/power/runtime_usage" 2>/dev/null || echo 0)" -gt 0 ]; then
+        t=$(read_temp "$d/temp1_input")
+        if [ -n "$t" ] && { [ -z "$gpu_t" ] || [ "$t" -gt "$gpu_t" ]; }; then
+            gpu_t="$t"
+        fi
+    fi
+done
 
 cpu_f=""; gpu_f=""
 if d=$(find_hwmon asus); then
