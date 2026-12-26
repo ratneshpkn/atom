@@ -202,6 +202,7 @@ in
     enable = true;
     settings."mount_options.conf".defaults.ntfs_drivers = "ntfs,ntfs3";
   };
+  services.gvfs.enable = true;
   programs.nix-ld = {
     enable = true;
     libraries = with pkgs; [

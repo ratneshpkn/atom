@@ -5,6 +5,7 @@
   autoPatchelfHook,
   wrapGAppsNoGuiHook,
   bubblewrap,
+  gvfs,
   ffmpeg,
   ffmpegthumbnailer,
   imagemagick,
@@ -72,9 +73,10 @@ stdenv.mkDerivation {
   # Appended to RUNPATH by autoPatchelfHook (unlike postFixup, which autoPatchelfHook overwrites)
   runtimeDependencies = runtimeLibs;
 
-  # Expose bubblewrap and preview sandbox helpers on PATH (mirrors upstream package.nix)
+  # Expose bubblewrap, GVfs GIO module (trash://, network://, monitors), and preview helpers
   preFixup = ''
     gappsWrapperArgs+=(
+      --prefix GIO_EXTRA_MODULES : "${gvfs}/lib/gio/modules"
       --prefix PATH : "${lib.makeBinPath [
         bubblewrap
         ffmpeg
