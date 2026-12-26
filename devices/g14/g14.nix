@@ -80,6 +80,7 @@ in
     enable = true;
     enable32Bit = true;
   };
+  hardware.amdgpu.opencl.enable = true;
 
   # REQUIRED on 2022 all-AMD G14: wait until the Radeon 680M iGPU DRM node and
   # asus-nb-wmi are ready before supergfxd scans PCI (otherwise supergfxd races
