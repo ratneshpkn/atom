@@ -58,6 +58,13 @@ in
       button.suggested-action:hover {
         background-image: linear-gradient(135deg, #8b5cf6 0%, #9d1e63 55%, #b81d2f 100%);
       }
+      tooltip,
+      tooltip.background {
+        background-color: rgba(21, 23, 29, 0.96);
+        color: #f3f1f5;
+        border: 1px solid rgba(243, 241, 245, 0.12);
+        border-radius: 8px;
+      }
     '';
   in {
     enable = true;

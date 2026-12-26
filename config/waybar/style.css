@@ -70,7 +70,16 @@
 }
 
 tooltip {
-  padding: 2px;
+  background: rgba(21, 23, 29, 0.96);
+  border: 1px solid rgba(243, 241, 245, 0.12);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+tooltip label {
+  background: transparent;
+  color: @foreground;
+  padding: 2px 4px;
 }
 
 #custom-update {
