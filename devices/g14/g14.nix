@@ -137,6 +137,7 @@ in
         printf '%s\n' "$AC_ONLINE" > "$STATE_FILE"
 
         ${pkgs.asusctl}/bin/asusctl battery limit 85 || true
+        ${pkgs.asusctl}/bin/asusctl anime --off-when-unplugged true --off-when-suspended true --off-when-lid-closed true || true
         ${pkgs.asusctl}/bin/asusctl profile set -a Balanced || true
         ${pkgs.asusctl}/bin/asusctl profile set -b Quiet || true
         ${pkgs.coreutils}/bin/sleep 1
