@@ -209,6 +209,7 @@
     XDG_SESSION_TYPE      = "wayland";
     NIXOS_OZONE_WL        = "1";
     QT_QPA_PLATFORMTHEME  = "qt6ct";
+    LIBVA_DRIVER_NAME     = "radeonsi";
   };
 
   # --- User ---
@@ -222,6 +223,17 @@
   };
 
   services.tailscale.enable = true;
+
+  programs.google-chrome = {
+    enable = true;
+    commandLineArgs = [
+      "--ozone-platform=wayland"
+      "--use-gl=egl"
+      "--enable-gpu-rasterization"
+      "--enable-zero-copy"
+      "--enable-features=VaapiVideoDecoder,VaapiIgnoreDriverChecks"
+    ];
+  };
 
   nixpkgs.config.allowUnfree = true;
   environment.systemPackages = with pkgs; [
