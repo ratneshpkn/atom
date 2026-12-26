@@ -228,7 +228,6 @@
     enable = true;
     commandLineArgs = [
       "--ozone-platform=wayland"
-      "--use-gl=egl"
       "--enable-gpu-rasterization"
       "--enable-zero-copy"
       "--enable-features=VaapiVideoDecoder,VaapiIgnoreDriverChecks"
