@@ -52,9 +52,9 @@ in
     efiSupport = true;
     device = "nodev";
     useOSProber = true;
-    # Keep 8 GRUB entries (generations sharing a kernel deduplicate in /boot,
-    # keeping the 256MB shared EFI partition safe from filling up).
-    configurationLimit = 8;
+    # Keep 5 GRUB entries so the 256MB shared Windows EFI /boot partition stays
+    # safely below full even across major kernel/initrd upgrades.
+    configurationLimit = 5;
     gfxmodeEfi = "1920x1200";
     theme = grub-theme-velvet;
   };
