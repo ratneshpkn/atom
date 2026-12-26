@@ -1,92 +1,129 @@
 {
   lib,
-  pkgs,
-  makeRustPlatform,
-  fetchFromGitHub,
-  pkg-config,
-  wrapGAppsHook4,
-  glib,
-  gtk4,
-  gtksourceview5,
-  poppler_gi,
-  fontconfig,
-  gdk-pixbuf,
-  gst_all_1,
+  stdenv,
+  fetchurl,
+  autoPatchelfHook,
+  wrapGAppsNoGuiHook,
   bubblewrap,
-  ffmpeg,
-  ffmpegthumbnailer,
-  imagemagick,
-  util-linux,
-  gvfs,
-  symlinkJoin,
+  glib,
+  gdk-pixbuf,
+  gsettings-desktop-schemas,
+  librsvg,
+  libxkbcommon,
+  wayland,
+  vulkan-loader,
+  fontconfig,
+  libpulseaudio,
+  alsa-lib,
+  libx11,
+  libxcursor,
+  libxi,
+  libxrandr,
+  libxcb,
 }:
 let
-  # Strata's lockfile needs Rust 1.96; the pinned system nixpkgs has 1.95.
-  rustOverlay = fetchFromGitHub {
-    owner = "oxalica";
-    repo = "rust-overlay";
-    rev = "404b7a5537f0adc6e5c558a1b94612e683dec504";
-    hash = "sha256-12C5ef8a3endLXBvLOVR/jynM9EHGgP1t+y5uBorwx4=";
-  };
-  toolchain = (pkgs.extend (import rustOverlay)).rust-bin.stable."1.96.0".minimal;
-  rustPlatform = makeRustPlatform { cargo = toolchain; rustc = toolchain; };
-
-  application = rustPlatform.buildRustPackage rec {
-    pname = "strata";
-    version = "1.0.0";
-
-    src = fetchFromGitHub {
-      owner = "lgse";
-      repo = "strata";
-      tag = "v${version}";
-      hash = "sha256-dFNsFCnkeZs0VwmYRyu+6Jh8XxJzv+agUlP70Fdxa5Q=";
-    };
-    cargoHash = "sha256-vuhHierqb4WsMdg890NpkaztYnfsnck2FxMz5cPMwCQ=";
-
-    nativeBuildInputs = [ pkg-config wrapGAppsHook4 glib ];
-    buildInputs = [
-      gtk4 gtksourceview5 poppler_gi fontconfig
-      gst_all_1.gstreamer gst_all_1.gst-plugins-base
-      gst_all_1.gst-plugins-good gst_all_1.gst-libav
-    ];
-
-    # Keep the upstream trust checks; add our immutable Bubblewrap dependency.
-    postPatch = ''
-      substituteInPlace src/trusted_command.rs \
-        --replace-fail '"/run/current-system/profile/bin",' \
-          '"/run/current-system/profile/bin", "${bubblewrap}/bin",'
-    '';
-
-    STRATA_BUILD_COMMIT = "6662d8d4bd4cb3cdec3f10f918f3b4c92b18cdcc";
-    STRATA_SANDBOX_ROOT = "/nix/store";
-    STRATA_SANDBOX_PATH = lib.makeBinPath [ ffmpeg ffmpegthumbnailer imagemagick util-linux ];
-    STRATA_SANDBOX_PRLIMIT = "${lib.getBin util-linux}/bin/prlimit";
-    STRATA_SANDBOX_GDK_PIXBUF_MODULE_FILE = "${gdk-pixbuf}/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache";
-
-    preFixup = ''
-      gappsWrapperArgs+=(--prefix GIO_EXTRA_MODULES : "${gvfs}/lib/gio/modules")
-    '';
-    postInstall = ''
-      install -Dm644 data/io.github.lgse.Strata.desktop $out/share/applications/io.github.lgse.Strata.desktop
-      install -Dm644 data/icons/scalable/apps/io.github.lgse.Strata.svg $out/share/icons/hicolor/scalable/apps/io.github.lgse.Strata.svg
-      substituteInPlace $out/share/applications/io.github.lgse.Strata.desktop \
-        --replace-fail 'Exec=strata ' "Exec=$out/bin/strata "
-    '';
-    # Preview sandbox tests require namespaces unavailable in Nix build sandboxes.
-    doCheck = false;
-
-    meta = {
-      description = "A keyboard-first file manager for Linux";
-      homepage = "https://github.com/lgse/strata";
-      license = lib.licenses.mit;
-      platforms = lib.platforms.linux;
-      mainProgram = "strata";
-    };
-  };
+  version = "1.5.1";
+  # Loaded at runtime via dlopen: Wayland/X11 clients, Vulkan loader, Fontconfig, audio
+  runtimeLibs = [
+    wayland
+    libxkbcommon
+    vulkan-loader
+    fontconfig
+    libpulseaudio
+    alsa-lib
+    libx11
+    libxcursor
+    libxi
+    libxrandr
+    libxcb
+  ];
 in
-# Expose GVfs's D-Bus services and user units through the Home Manager profile.
-symlinkJoin {
-  name = "strata-${application.version}";
-  paths = [ application gvfs ];
-  inherit (application) meta;
+stdenv.mkDerivation {
+  pname = "strata";
+  inherit version;
+
+  src = fetchurl {
+    url = "https://github.com/lgse/strata/releases/download/v${version}/strata-${version}-x86_64-unknown-linux-gnu.tar.gz";
+    sha256 = "009v6g323zcv101xms0z11bvsdqv07vcg1l9a57k0v5w3rsabyvq";
+  };
+
+  nativeBuildInputs = [
+    autoPatchelfHook
+    wrapGAppsNoGuiHook
+  ];
+
+  buildInputs = [
+    stdenv.cc.cc.lib
+    glib
+    gdk-pixbuf
+    gsettings-desktop-schemas
+    librsvg
+    libxkbcommon
+  ];
+
+  # Appended to RUNPATH by autoPatchelfHook (unlike postFixup, which autoPatchelfHook overwrites)
+  runtimeDependencies = runtimeLibs;
+
+  installPhase = ''
+    runHook preInstall
+
+    install -Dm755 strata "$out/bin/strata"
+    install -Dm644 io.github.lgse.Strata.desktop \
+      "$out/share/applications/io.github.lgse.Strata.desktop"
+    substituteInPlace "$out/share/applications/io.github.lgse.Strata.desktop" \
+      --replace-fail 'Exec=strata' "Exec=$out/bin/strata"
+    install -Dm644 io.github.lgse.Strata.svg \
+      "$out/share/icons/hicolor/scalable/apps/io.github.lgse.Strata.svg"
+    mkdir -p "$out/share/strata"
+    cp -r plugins "$out/share/strata/plugins"
+    install -Dm644 LICENSE "$out/share/licenses/strata/LICENSE"
+    install -Dm644 THIRD_PARTY_LICENSES.md "$out/share/licenses/strata/THIRD_PARTY_LICENSES.md"
+
+    runHook postInstall
+  '';
+
+  # Pin Strata (Vulkan/Rune) to the iGPU by exposing only the boot_vga DRM nodes via bubblewrap.
+  # Prevents RADV's vkEnumeratePhysicalDevices from waking the suspended dGPU from D3cold
+  # (drops launch time from ~2.4s to ~160ms and avoids a ~15W dGPU wake spike).
+  postFixup = ''
+    mv "$out/bin/strata" "$out/bin/.strata-gapps"
+    cat > "$out/bin/strata" << 'EOF'
+#!/bin/sh
+IGPU_CARD=""
+IGPU_RENDER=""
+for card in /sys/class/drm/card[0-9]*; do
+  case "$card" in *-*) continue ;; esac
+  if [ "$(cat "$card/device/boot_vga" 2>/dev/null)" = "1" ]; then
+    IGPU_CARD="/dev/dri/$(basename "$card")"
+    dev=$(readlink -f "$card/device")
+    for r in /sys/class/drm/renderD*; do
+      if [ "$(readlink -f "$r/device")" = "$dev" ]; then
+        IGPU_RENDER="/dev/dri/$(basename "$r")"
+        break
+      fi
+    done
+    break
+  fi
+done
+if [ -n "$IGPU_CARD" ] && [ -n "$IGPU_RENDER" ] && [ -e "$IGPU_CARD" ] && [ -e "$IGPU_RENDER" ]; then
+  exec @bwrap@ --dev-bind / / --tmpfs /dev/dri \
+    --dev-bind "$IGPU_CARD" "$IGPU_CARD" \
+    --dev-bind "$IGPU_RENDER" "$IGPU_RENDER" \
+    "@strata_gapps@" "$@"
+fi
+exec "@strata_gapps@" "$@"
+EOF
+    substituteInPlace "$out/bin/strata" \
+      --replace-fail '@bwrap@' "${bubblewrap}/bin/bwrap" \
+      --replace-fail '@strata_gapps@' "$out/bin/.strata-gapps"
+    chmod +x "$out/bin/strata"
+  '';
+
+  meta = {
+    description = "Strata, a keyboard-first file manager for Linux";
+    homepage = "https://github.com/lgse/strata";
+    license = lib.licenses.mit;
+    platforms = [ "x86_64-linux" ];
+    mainProgram = "strata";
+  };
 }

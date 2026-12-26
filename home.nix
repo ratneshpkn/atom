@@ -132,7 +132,10 @@ in
 
     # apps
     ghostty
-    (pkgs.callPackage ./packages/strata.nix { })
+    (pkgs.symlinkJoin {
+      name = "strata";
+      paths = [ (pkgs.callPackage ./packages/strata.nix { }) pkgs.gvfs ];
+    })
     libreoffice
     brave
     localsend
