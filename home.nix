@@ -246,9 +246,12 @@ in
   xdg.configFile = let
     repoLink = name:
       config.lib.file.mkOutOfStoreSymlink "${flakeRoot}/config/${name}";
-  in lib.genAttrs
+  in (lib.genAttrs
     [ "hypr" "waybar" "quickshell" "rofi" "walker" "swaync" "ghostty" "btop" "scripts" "uwsm" ]
-    (name: { source = repoLink name; });
+    (name: { source = repoLink name; })) // {
+    # Symlink only themes/ so Strata can still write mutable settings.toml & tabs.toml
+    "strata/themes".source = repoLink "strata/themes";
+  };
 
   programs.zsh = {
     enable = true;
