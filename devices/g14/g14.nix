@@ -34,7 +34,7 @@ let
       SIG="$(basename "$(dirname "$sock")")"
       ${pkgs.util-linux}/bin/runuser -u r -- \
         env XDG_RUNTIME_DIR=/run/user/1000 HYPRLAND_INSTANCE_SIGNATURE="$SIG" \
-        ${pkgs.hyprland}/bin/hyprctl eval "hl.monitor({ output = 'desc:Thermotrex Corporation TL140ADXP01', mode = '2560x1600@''${HZ}', position = 'auto', scale = 1.6 })" >/dev/null 2>&1 || true
+        ${pkgs.hyprland}/bin/hyprctl eval "hl.monitor({ output = 'desc:Thermotrex Corporation TL140ADXP01', mode = '2560x1600@''${HZ}', position = 'auto', scale = 1.333333 })" >/dev/null 2>&1 || true
     done
   '';
 in

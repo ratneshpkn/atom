@@ -1,4 +1,4 @@
--- Native Wayland per-monitor scaling (1.6x internal, 1x external); 60Hz on battery, 120Hz on AC
+-- Native Wayland per-monitor scaling (1.33x internal -> exact 1920x1200, 1x external); 60Hz on battery, 120Hz on AC
 local internalMode = "preferred"
 local acFile = io.open("/sys/class/power_supply/AC0/online", "r")
 if acFile then
@@ -13,7 +13,7 @@ hl.monitor({
     output   = "desc:Thermotrex Corporation TL140ADXP01",
     mode     = internalMode,
     position = "auto",
-    scale    = 1.6,
+    scale    = 1.333333,
 })
 
 hl.monitor({
