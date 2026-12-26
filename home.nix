@@ -254,6 +254,22 @@ in
     Install.WantedBy = [ "graphical-session.target" ];
   };
 
+  # Event-driven Hyprland workspace/window session saver (listens on .socket2.sock, 0% idle CPU)
+  systemd.user.services.hypr-session-watch = {
+    Unit = {
+      Description = "Watch Hyprland window events and save workspace session";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+    Service = {
+      Type = "simple";
+      ExecStart = "${config.home.homeDirectory}/.config/scripts/hypr-session watch";
+      Restart = "on-failure";
+      RestartSec = 2;
+    };
+  };
+
   xdg.configFile = let
     repoLink = name:
       config.lib.file.mkOutOfStoreSymlink "${flakeRoot}/config/${name}";

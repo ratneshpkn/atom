@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""Event-driven Hyprland workspace & window session saver/restorer."""
+
+import json
+import os
+import re
+import select
+import shlex
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+STATE_FILE = Path.home() / ".local/state/hypr-session.json"
+COOLDOWN_FILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "hypr-session-restore.until"
+
+# Exact launch commands for known window classes
+APP_DIR = Path.home() / "Apps"
+CLASS_COMMANDS = {
+    "antigravity-app": f"appimage-run {shlex.quote(str(APP_DIR / 'Antigravity.AppImage'))}",
+    "ai.opencode.desktop": f"appimage-run {shlex.quote(str(APP_DIR / 'opencode-desktop-linux-x86_64.AppImage'))}",
+    "google-chrome": "google-chrome-stable",
+    "brave-browser": "brave",
+    "com.mitchellh.ghostty": "ghostty",
+    "io.github.lgse.strata": "strata",
+    "obsidian": "obsidian",
+}
+
+# Apps that restore their own multiple windows/tabs from a single launch
+SINGLE_INSTANCE = {
+    "antigravity-app",
+    "ai.opencode.desktop",
+    "google-chrome",
+    "brave-browser",
+    "io.github.lgse.strata",
+    "obsidian",
+}
+
+# Never auto-relaunch games, launchers, or transient overlays on reboot
+IGNORE_PREFIXES = (
+    "steam_app_",
+    "xdg-desktop-portal",
+)
+IGNORE_CLASSES = {
+    "battle.net.exe",
+    "overwatch.exe",
+    "lutris",
+    "steam",
+    "quickshell",
+    "walker",
+    "rofi",
+    "hyprlock",
+    "polkit-gnome-authentication-agent-1",
+    "",
+}
+
+DESKTOP_DIRS = [
+    Path.home() / ".local/share/applications",
+    Path("/etc/profiles/per-user") / os.environ.get("USER", "r") / "share/applications",
+    Path("/run/current-system/sw/share/applications"),
+]
+
+WATCH_EVENTS = ("openwindow>>", "closewindow>>", "movewindow>>", "movewindowv2>>", "workspace>>")
+
+
+def hyprctl_json(cmd: str):
+    r = subprocess.run(["hyprctl", cmd, "-j"], capture_output=True, text=True)
+    if r.returncode != 0 or not r.stdout.strip():
+        return None
+    return json.loads(r.stdout)
+
+
+def lookup_desktop_exec(win_class: str) -> str | None:
+    target = win_class.lower()
+    for d in DESKTOP_DIRS:
+        if not d.is_dir():
+            continue
+        for f in d.glob("*.desktop"):
+            try:
+                text = f.read_text(errors="replace")
+            except OSError:
+                continue
+            wm_class = ""
+            exec_line = ""
+            in_main = False
+            for line in text.splitlines():
+                s = line.strip()
+                if s.startswith("["):
+                    in_main = s == "[Desktop Entry]"
+                    continue
+                if not in_main:
+                    continue
+                if s.startswith("StartupWMClass="):
+                    wm_class = s.split("=", 1)[1].strip().lower()
+                elif s.startswith("Exec="):
+                    exec_line = s.split("=", 1)[1].strip()
+            if not exec_line:
+                continue
+            if wm_class == target or f.stem.lower() == target:
+                # Strip Freedesktop field codes (%u, %U, %f, %F, etc.)
+                cleaned = re.sub(r"\s+%[a-zA-Z]", "", exec_line).strip()
+                return cleaned
+    return None
+
+
+def resolve_command(win_class: str) -> str | None:
+    low = win_class.lower()
+    if low in IGNORE_CLASSES or any(low.startswith(p) for p in IGNORE_PREFIXES):
+        return None
+    if low in CLASS_COMMANDS:
+        return CLASS_COMMANDS[low]
+    return lookup_desktop_exec(win_class)
+
+
+def in_restore_cooldown() -> bool:
+    try:
+        until = float(COOLDOWN_FILE.read_text().strip())
+        return time.time() < until
+    except (OSError, ValueError):
+        return False
+
+
+def save_session() -> None:
+    if in_restore_cooldown():
+        return
+    clients = hyprctl_json("clients")
+    active_ws = hyprctl_json("activeworkspace")
+    if not isinstance(clients, list):
+        return
+
+    windows = []
+    seen_single = set()
+    for c in clients:
+        ws_id = (c.get("workspace") or {}).get("id", 0)
+        win_class = (c.get("class") or "").strip()
+        if ws_id <= 0 or not win_class:
+            continue
+        cmd = resolve_command(win_class)
+        if not cmd:
+            continue
+        low = win_class.lower()
+        if low in SINGLE_INSTANCE:
+            if low in seen_single:
+                continue
+            seen_single.add(low)
+        windows.append({
+            "class": win_class,
+            "workspace": ws_id,
+            "cmd": cmd,
+        })
+
+    # Never overwrite a saved session with an empty list (e.g. during logout/shutdown teardown)
+    if not windows:
+        return
+
+    windows.sort(key=lambda w: (w["workspace"], w["class"]))
+    state = {
+        "active_workspace": (active_ws or {}).get("id", 1),
+        "windows": windows,
+        "saved_at": int(time.time()),
+    }
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_FILE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(state, indent=2) + "\n")
+    os.replace(tmp, STATE_FILE)
+
+
+def restore_session() -> None:
+    if not STATE_FILE.exists():
+        return
+    try:
+        state = json.loads(STATE_FILE.read_text())
+    except (OSError, json.JSONDecodeError):
+        return
+
+    windows = state.get("windows") or []
+    if not windows:
+        return
+
+    # Pause watcher saves for 12s while apps finish opening
+    COOLDOWN_FILE.write_text(str(time.time() + 12.0))
+
+    # Avoid duplicating anything already open
+    existing = hyprctl_json("clients") or []
+    existing_classes = {(c.get("class") or "").lower() for c in existing}
+
+    for w in windows:
+        low = (w.get("class") or "").lower()
+        cmd = w.get("cmd")
+        ws = int(w.get("workspace", 1))
+        if not cmd or ws <= 0:
+            continue
+        if low in SINGLE_INSTANCE and low in existing_classes:
+            continue
+        lua_arg = f"[workspace {ws} silent] {cmd}"
+        # Escape single quotes for Lua string literal
+        escaped = lua_arg.replace("\\", "\\\\").replace('"', '\\"')
+        subprocess.run(
+            ["hyprctl", "dispatch", f'hl.dsp.exec_cmd("{escaped}")'],
+            capture_output=True,
+        )
+        time.sleep(0.15)
+
+    active_ws = int(state.get("active_workspace", 1))
+    if active_ws > 0:
+        subprocess.run(
+            ["hyprctl", "dispatch", f"hl.dsp.focus({{ workspace = {active_ws} }})"],
+            capture_output=True,
+        )
+
+
+def find_socket2() -> Path | None:
+    runtime = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    if sig:
+        p = runtime / "hypr" / sig / ".socket2.sock"
+        if p.exists():
+            return p
+    hypr_dir = runtime / "hypr"
+    if hypr_dir.is_dir():
+        socks = sorted(hypr_dir.glob("*/.socket2.sock"), key=lambda p: p.stat().st_mtime, reverse=True)
+        if socks:
+            return socks[0]
+    return None
+
+
+def watch_events() -> None:
+    while True:
+        sock_path = find_socket2()
+        if not sock_path:
+            time.sleep(2)
+            continue
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+                s.connect(str(sock_path))
+                s.setblocking(False)
+                buf = ""
+                dirty_at: float | None = None
+                while True:
+                    timeout = 0.5 if dirty_at is not None else 30.0
+                    ready, _, _ = select.select([s], [], [], timeout)
+                    if ready:
+                        chunk = s.recv(4096)
+                        if not chunk:
+                            break
+                        buf += chunk.decode("utf-8", errors="replace")
+                        while "\n" in buf:
+                            line, buf = buf.split("\n", 1)
+                            if line.startswith(WATCH_EVENTS):
+                                dirty_at = time.time()
+                    if dirty_at is not None and (time.time() - dirty_at) >= 2.0:
+                        dirty_at = None
+                        save_session()
+        except OSError:
+            time.sleep(2)
+
+
+def main() -> None:
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "save"
+    if cmd == "save":
+        save_session()
+    elif cmd == "restore":
+        restore_session()
+    elif cmd == "watch":
+        watch_events()
+    elif cmd == "clear":
+        STATE_FILE.unlink(missing_ok=True)
+    else:
+        print(f"usage: {sys.argv[0]} {{save|restore|watch|clear}}", file=sys.stderr)
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
