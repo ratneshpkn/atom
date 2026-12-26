@@ -176,9 +176,6 @@ in
       qtvirtualkeyboard
     ];
   };
-  # Nix store files all share mtime 1970-01-01, so Qt6's qmlcache serves stale
-  # bytecode for /run/current-system/sw/share/sddm/themes/atom/Main.qml across rebuilds.
-  systemd.services.display-manager.environment.QML_DISABLE_DISK_CACHE = "1";
   services.flatpak.enable = true;
   systemd.services.flatpak-repo = {
     wantedBy = [ "multi-user.target" ];

@@ -54,3 +54,7 @@ if [[ -f /var/lib/swapfile ]]; then
 fi
 
 sudo nixos-rebuild switch --flake ".#${NIX_DEVICE}" --impure
+
+# Flush Qt6's SDDM QML disk cache after rebuilds: Nix store files all share
+# mtime 1970-01-01, so Qt6 otherwise keeps serving stale Main.qml bytecode.
+sudo rm -rf /var/lib/sddm/.cache
