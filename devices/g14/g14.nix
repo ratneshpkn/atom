@@ -45,13 +45,7 @@ in
 
   networking.hostName = "g14";
 
-  # Hibernation: 32 GiB swapfile sized for hibernation-to-disk.
-  # resumeDevice is the root fs (where /var/lib/swapfile lives). resume_offset
-  # is the byte-position of the swapfile within that fs and is machine-local
-  # (it depends on where the kernel placed the file). install.sh recomputes
-  # it via `filefrag` on every rebuild and writes /etc/nixos/resume-offset.
-  # The conditional keeps a first-boot rebuild (before the swapfile exists)
-  # from breaking: no file -> no kernel param -> system still boots fine.
+  # 24 GiB hibernation swapfile; resume_offset is computed by install.sh via filefrag
   swapDevices = [
     { device = "/var/lib/swapfile"; size = 24 * 1024; }
   ];
@@ -72,8 +66,7 @@ in
     "d /etc/asusd 0755 root root -"
   ];
 
-  # 2022 ROG Zephyrus G14 (GA402RJ): All-AMD (Radeon 680M iGPU + RX 6700S dGPU).
-  # Uses open-source amdgpu kernel driver + Mesa RADV Vulkan.
+  # 2022 ROG Zephyrus G14 (GA402RJ): Radeon 680M iGPU + RX 6700S dGPU
   services.xserver.videoDrivers = [ "amdgpu" ];
 
   hardware.graphics = {
@@ -82,10 +75,7 @@ in
   };
   hardware.amdgpu.opencl.enable = true;
 
-  # REQUIRED on 2022 all-AMD G14: wait until the Radeon 680M iGPU DRM node and
-  # asus-nb-wmi are ready before supergfxd scans PCI (otherwise supergfxd races
-  # enumeration, misidentifies 07:00.0 as is_dgpu=true, and stalls boot).
-  # Event-driven wait finishes in ~1.5-2s instead of a blind 5s sleep (5s cap).
+  # Wait for iGPU DRM node and asus-nb-wmi before supergfxd scans PCI (avoids boot race)
   systemd.services.supergfxd.serviceConfig.ExecStartPre =
     pkgs.writeShellScript "supergfxd-wait-drm" ''
       for _ in $(${pkgs.coreutils}/bin/seq 1 25); do
@@ -97,10 +87,7 @@ in
       done
     '';
 
-  # G14 wakes from suspend with the dGPU re-attached even when supergfxd is
-  # set to Integrated. Bounce Vfio -> Integrated to power it back off.
-  # No-op when we're already in Hybrid (the user wants the dGPU live).
-  # Replaces the arch-era /usr/lib/systemd/system-sleep/force-igpu script.
+  # Re-apply TDP limits on resume and bounce Integrated mode if dGPU re-attached
   powerManagement.resumeCommands = ''
     ${applyLimits}
     if [ "$(${pkgs.supergfxctl}/bin/supergfxctl -g)" = "Integrated" ]; then
@@ -111,11 +98,7 @@ in
     fi
   '';
 
-  # Tiny privileged helper so the rofi toggle can flip the supergfxd mode
-  # without a sudo password prompt — rofi has no tty for sudo to prompt on,
-  # so a direct `sudo sed` fails silently and the toggle appears to do
-  # nothing. NOPASSWD is restricted to this one wrapper, which itself
-  # whitelists only Hybrid/Integrated, so the user can't sudo arbitrary sed.
+  # Passwordless wrapper for rofi GPU mode toggle (whitelists only Hybrid/Integrated)
   environment.etc."gpu-set-mode" = {
     source = pkgs.writeShellScript "gpu-set-mode" ''
       set -eu
@@ -136,15 +119,9 @@ in
     }];
   }];
 
-  # Note: Ryzen 7 6800HS has hardware-locked Curve Optimizer registers, so
-  # ryzen_smu / cpu-undervolt service is omitted.
-  #
-  # Automatic AC vs Battery tuning (G-Helper equivalent):
-  # - Battery (DC): power-saver profile + CPU Boost OFF (cool, silent, 6-8W idle)
-  # - Plugged in (AC): balanced profile + CPU Boost ON (full SmartShift gaming perf)
-  # - Battery charge limit: 85%
+  # Automatic AC/DC tuning: 85% battery cap; Battery=Quiet/60Hz/ABM3/Wi-Fi power_save; AC=Balanced/120Hz/ABM0
   systemd.services.g14-power-tune = {
-    description = "Apply 2022 G14 battery charge limit (85%) and AC/DC CPU boost policy";
+    description = "Apply 2022 G14 battery charge limit (85%) and AC/DC power policy";
     wantedBy = [ "graphical.target" ];
     after = [ "asusd.service" "power-profiles-daemon.service" ];
     serviceConfig = {
@@ -187,11 +164,9 @@ in
     };
   };
 
-  # Re-apply the 45W / 90°C CPU limits and 160W AC platform TDP whenever the
-  # active power profile changes (rofi, powerprofilesctl, asusctl, hotkeys),
-  # since firmware/SMU profile switches reset these values back to defaults.
+  # Re-apply per-profile CPU/platform TDP limits whenever active power profile changes
   systemd.services.g14-power-profile-watch = {
-    description = "Re-apply G14 45W/90C CPU and 160W platform limits on profile changes";
+    description = "Re-apply G14 per-profile TDP limits on profile changes";
     wantedBy = [ "graphical.target" ];
     after = [ "dbus.service" "power-profiles-daemon.service" ];
     serviceConfig = {

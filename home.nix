@@ -79,7 +79,6 @@ in
     gtk4.extraCss = velvetCss;
   };
 
-  # Tell xdg-desktop-portal, browsers (Chrome/Brave/Firefox), Electron & GTK3/4 apps to prefer dark mode
   dconf.settings."org/gnome/desktop/interface" = {
     color-scheme = "prefer-dark";
     gtk-theme = "adw-gtk3-dark";
@@ -140,9 +139,6 @@ in
     libreoffice
     brave
     localsend
-    # Optional apps (install later via install-ai-tools.sh or uncomment here):
-    # google-chrome
-    # obsidian
     qbittorrent
     mpv
     just
@@ -155,18 +151,14 @@ in
     uv
     claude-code
 
-    # GTK / Qt theme config GUIs.  Themes are NOT installed declaratively here —
-    # use these tools (or `nix-env`/add packages later) to pick one at runtime.
-    #   nwg-look          -> GTK theme/icon/cursor/font picker
-    #   qt5ct / qt6ct     -> Qt5/Qt6 platform-theme picker (style + palette + icons)
-    #   kvantummanager    -> Kvantum SVG-style picker (comes with qtstyleplugin-kvantum)
+    # GTK / Qt theme pickers
     nwg-look
     libsForQt5.qt5ct
     kdePackages.qt6ct
     libsForQt5.qtstyleplugin-kvantum
     kdePackages.qtstyleplugin-kvantum
 
-    # CLI niceties carried over from the Arch list
+    # CLI utilities
     btopThemed
     fzf
     jq
@@ -174,20 +166,11 @@ in
     wget
     curl
     xdg-terminal-exec
-
-    # auth / secrets client lib
     libsecret
-
-    # removable-media auto-mount daemon (user-session side; pairs with
-    # services.udisks2 in configuration.nix). Started by the systemd user unit
-    # below, which UWSM hooks onto graphical-session.target.
     udiskie
-
-    # Used by sync-appimages to extract .desktop metadata & icons from ~/Apps/*.AppImage
     squashfsTools
   ];
 
-  # Polkit authentication agent (replaces the Arch autostart.conf exec-once line).
   systemd.user.services.polkit-gnome = {
     Unit = {
       Description = "polkit-gnome-authentication-agent-1";
@@ -201,10 +184,6 @@ in
     };
   };
 
-  # USB / removable-media auto-mount. Pairs with services.udisks2 in
-  # configuration.nix. graphical-session.target is raised by UWSM at session
-  # start — bare Hyprland would NOT raise it, so this unit only fires under
-  # the "Hyprland (UWSM)" SDDM session.
   systemd.user.services.udiskie = {
     Unit = {
       Description = "udiskie removable-media auto-mounter";
@@ -219,7 +198,6 @@ in
     };
   };
 
-  # Walker launcher backend + GApplication daemon (auto-restarts on crash, logs to journalctl --user)
   systemd.user.services.elephant = {
     Unit = {
       Description = "Elephant launcher backend for Walker";

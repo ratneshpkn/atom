@@ -26,8 +26,7 @@ let
       cp -r $src/. $out/
       chmod -R u+w $out
 
-      # Recolor background to Velvet charcoal (#15171d) and selection pill to Velvet accent (#7c3aed).
-      # Force PNG24/PNG32 (truecolor) because GRUB2's PNG reader does not support indexed/palette PNGs.
+      # Recolor GRUB to Velvet; force truecolor PNG24/PNG32 (GRUB2 rejects indexed PNGs)
       magick -size 640x480 xc:"#15171d" PNG24:$out/background.png
       for f in select_w.png select_c.png select_e.png; do
         magick $out/$f -fill "#7c3aed" -colorize 100 PNG32:$out/$f
@@ -43,17 +42,11 @@ let
   };
 in
 {
-  # Machine-specific bits (hardware-configuration import, hostName, swap +
-  # hibernation offset, device-specific quirks) live under devices/<host>/.
-  # The flake selects which devices/* module to merge in per host.
-
   boot.loader.grub = {
     enable = true;
     efiSupport = true;
     device = "nodev";
     useOSProber = true;
-    # Keep 5 GRUB entries so the 256MB shared Windows EFI /boot partition stays
-    # safely below full even across major kernel/initrd upgrades.
     configurationLimit = 5;
     gfxmodeEfi = "1920x1200";
     theme = grub-theme-velvet;
@@ -63,13 +56,10 @@ in
     efiSysMountPoint = "/boot";
   };
   boot.supportedFilesystems = [ "ntfs" "exfat" ];
-  
-  # zstd initrd compression (systemd stage-1 initrd is default in NixOS 26.11)
   boot.initrd.compressor = "zstd";
 
-  # 6.18 LTS: MT7922 BT fix e3ac0d9f1a20 needs >= 6.18.33; 26.05 ships 6.18.44.
+  # 6.18 LTS (MT7922 BT fix requires >= 6.18.33)
   boot.kernelPackages = pkgs.linuxPackages_6_18;
-  # Kernel-level Windows NT thread sync for GE-Proton 11+ (lower CPU overhead & better 1% lows).
   boot.kernelModules = [ "ntsync" ];
   hardware.enableRedistributableFirmware = true;
 
@@ -77,7 +67,6 @@ in
     "pcie_aspm.policy=powersave"
   ];
 
-  # Mount Windows C: ("OS") automatically at boot (in-kernel ntfs3 for fast game I/O)
   fileSystems."/mnt/windows" = {
     device = "/dev/disk/by-label/OS";
     fsType = "ntfs3";
@@ -85,9 +74,8 @@ in
   };
 
   networking.networkmanager.enable = true;
-  # Don't stall boot waiting for Wi-Fi association (~7.7s speedup)
   systemd.services.NetworkManager-wait-online.enable = false;
-  # LocalSend discovery (UDP multicast) + transfer/registration (TCP) on 53317.
+  # LocalSend (TCP/UDP 53317)
   networking.firewall.allowedTCPPorts = [ 53317 ];
   networking.firewall.allowedUDPPorts = [ 53317 ];
   networking.firewall.trustedInterfaces = [ "docker0" "br-+" ];
@@ -97,13 +85,7 @@ in
   hardware.bluetooth.enable = true;
   hardware.bluetooth.powerOnBoot = true;
 
-  # Classic (BR/EDR) keyboards (Keychron K8 Pro) reconnect by paging IN to the
-  # host. On kernel 6.18 the kernel advertises mgmt connection-control, and
-  # bluez 5.86 then deliberately clears global page scan ("connectable") at
-  # controller power-on, relying on per-device accept lists. That leaves
-  # classic keyboards unable to reconnect at boot until something else sets
-  # connectable. Force page scan back on, and make the adapter bondable +
-  # pairable at boot so reconnection and new pairings both work pre-login.
+  # Re-assert BR/EDR page scan after bluetoothd init so classic keyboards (Keychron K8 Pro) reconnect pre-login
   hardware.bluetooth.settings = {
     General = {
       AlwaysPairable = true;
@@ -119,9 +101,6 @@ in
       Type = "oneshot";
       RemainAfterExit = true;
       ExecStart = pkgs.writeShellScript "bluetooth-force-connectable" ''
-        # bluetoothd clears global connectable once during controller init when
-        # the kernel supports mgmt connection-control. Re-assert it until it
-        # sticks (verify after a settle delay, not just at set time).
         for i in $(seq 1 45); do
           if ${pkgs.bluez}/bin/btmgmt --index 0 info 2>/dev/null |
              grep -q 'current settings:.* connectable'; then
@@ -148,13 +127,13 @@ in
     alsa.support32Bit = true;
     pulse.enable = true;
     extraConfig.pipewire."92-low-latency" = {
-    "context.properties" = {
-      "default.clock.rate" = 48000;
-      "default.clock.quantum" = 512;
-      "default.clock.min-quantum" = 64;
-      "default.clock.max-quantum" = 1024;
+      "context.properties" = {
+        "default.clock.rate" = 48000;
+        "default.clock.quantum" = 512;
+        "default.clock.min-quantum" = 64;
+        "default.clock.max-quantum" = 1024;
+      };
     };
-  };
   };
 
   services.xserver.xkb = {
@@ -190,11 +169,7 @@ in
     '';
   };
 
-  # Mutable SDDM background dir (the theme reads from here; the theme dir in
-  # /nix/store is read-only). World-readable so the sddm user can load the image;
-  # owned by r:users so custom-set-wallpaper can write without sudo.
   systemd.tmpfiles.rules = [
-    # Replaces what envfs used to synthesize for #!/bin/bash shebangs.
     "L+ /bin/bash - - - - ${pkgs.bash}/bin/bash"
   ];
 
@@ -206,16 +181,14 @@ in
   hardware.i2c.enable = true;
   virtualisation.docker = {
     enable = true;
-    enableOnBoot = false; # Socket-activate on first docker command (~1.9s faster boot)
+    enableOnBoot = false;
   };
 
-  # Allow users in the `video` group to adjust screen & keyboard backlights via brightnessctl
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="backlight", RUN+="${pkgs.coreutils}/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="${pkgs.coreutils}/bin/chmod g+w /sys/class/backlight/%k/brightness"
     ACTION=="add", SUBSYSTEM=="leds", KERNEL=="asus::kbd_backlight", RUN+="${pkgs.coreutils}/bin/chgrp video /sys/class/leds/%k/brightness", RUN+="${pkgs.coreutils}/bin/chmod g+w /sys/class/leds/%k/brightness"
   '';
 
-  # Gaming stack (Gamemode; Lutris + Heroic + ProtonUp-Qt in systemPackages)
   programs.gamemode = {
     enable = true;
     settings.general = {
@@ -225,13 +198,11 @@ in
   };
   services.udisks2 = {
     enable = true;
-    # kernel ntfs3 fails (fsconfig ENOENT) on this kernel; use ntfs-3g (FUSE) first
     settings."mount_options.conf".defaults.ntfs_drivers = "ntfs,ntfs3";
   };
   programs.nix-ld = {
     enable = true;
     libraries = with pkgs; [
-      # Keep the nix-ld defaults and add TONE3000's runtime dependencies.
       zlib
       zstd
       stdenv.cc.cc

@@ -12,7 +12,7 @@ hl.config({
         -- Start with numlock on by default
         numlock_by_default = true,
 
-        -- Click-to-focus so Fuzzel click-outside works without hover-closing
+        -- Click-to-focus
         follow_mouse = 2,
 
         touchpad = {

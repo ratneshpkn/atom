@@ -9,7 +9,7 @@ hl.env("HYPRCURSOR_SIZE", "24")
 
 -- Force all apps to use Wayland
 hl.env("GDK_BACKEND", "wayland,x11,*")
--- Use GTK4 OpenGL renderer so GTK4 apps (Strata, Walker) don't probe Vulkan and wake the suspended dGPU
+-- Use GTK4 OpenGL renderer so GTK4 apps (Walker) don't probe Vulkan and wake the suspended dGPU
 hl.env("GSK_RENDERER", "ngl")
 -- Keep Vulkan apps (Chrome, Electron/Antigravity) on Radeon 680M iGPU by default (override per-game with DRI_PRIME=1)
 hl.env("MESA_VK_DEVICE_SELECT", "1002:1681!")

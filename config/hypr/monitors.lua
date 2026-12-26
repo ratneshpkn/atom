@@ -1,8 +1,4 @@
--- See https://wiki.hypr.land/configuring/core/monitors/
--- List current monitors and resolutions possible: hyprctl monitors
-
--- Native Wayland apps scale automatically via Hyprland's per-monitor scale (don't set GDK_SCALE=2 globally,
--- which overrides 1.6x fractional scaling in GTK4 apps like Ghostty and in Chrome).
+-- Native Wayland per-monitor scaling (1.6x internal, 1x external); 60Hz on battery, 120Hz on AC
 local internalMode = "preferred"
 local acFile = io.open("/sys/class/power_supply/AC0/online", "r")
 if acFile then
