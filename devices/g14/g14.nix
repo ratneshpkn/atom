@@ -156,9 +156,21 @@ in
         AC_ONLINE=$(cat /sys/class/power_supply/AC0/online 2>/dev/null || cat /sys/class/power_supply/ACAD/online 2>/dev/null || echo 1)
         if [ "$AC_ONLINE" = "0" ]; then
           ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set power-saver || true
+          for p in /sys/class/drm/card*-eDP-*/amdgpu/panel_power_savings; do
+            [ -w "$p" ] && echo 3 > "$p" || true
+          done
+          for iface in /sys/class/net/wlp*; do
+            [ -d "$iface" ] && ${pkgs.iw}/bin/iw dev "$(basename "$iface")" set power_save on || true
+          done
           ${setRefresh} 60
         else
           ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set balanced || true
+          for p in /sys/class/drm/card*-eDP-*/amdgpu/panel_power_savings; do
+            [ -w "$p" ] && echo 0 > "$p" || true
+          done
+          for iface in /sys/class/net/wlp*; do
+            [ -d "$iface" ] && ${pkgs.iw}/bin/iw dev "$(basename "$iface")" set power_save off || true
+          done
           ${setRefresh} 120
         fi
         ${applyLimits}
