@@ -49,25 +49,32 @@ in
       @define-color sidebar_fg_color #f3f1f5;
       @define-color secondary_sidebar_bg_color #15171d;
       @define-color secondary_sidebar_fg_color #a7abc0;
+
+      button.suggested-action,
+      switch:checked {
+        background-image: linear-gradient(135deg, #7c3aed 0%, #881b56 55%, #9e1828 100%);
+        color: #ffffff;
+      }
+      button.suggested-action:hover {
+        background-image: linear-gradient(135deg, #8b5cf6 0%, #9d1e63 55%, #b81d2f 100%);
+      }
     '';
   in {
     enable = true;
-    gtk3.extraConfig = {
-      gtk-application-prefer-dark-theme = 1;
-      gtk-theme-name = "Adwaita-dark";
+    theme = {
+      package = pkgs.adw-gtk3;
+      name = "adw-gtk3-dark";
     };
-    gtk4.extraConfig = {
-      gtk-application-prefer-dark-theme = 1;
-      gtk-theme-name = "Adwaita-dark";
-    };
+    gtk3.extraConfig.gtk-application-prefer-dark-theme = 1;
+    gtk4.extraConfig.gtk-application-prefer-dark-theme = 1;
     gtk3.extraCss = velvetCss;
     gtk4.extraCss = velvetCss;
   };
 
-  # Tell xdg-desktop-portal, browsers (Chrome/Brave/Firefox), Electron & GTK4 apps to prefer dark mode
+  # Tell xdg-desktop-portal, browsers (Chrome/Brave/Firefox), Electron & GTK3/4 apps to prefer dark mode
   dconf.settings."org/gnome/desktop/interface" = {
     color-scheme = "prefer-dark";
-    gtk-theme = "Adwaita-dark";
+    gtk-theme = "adw-gtk3-dark";
   };
 
   home.pointerCursor = {
