@@ -218,6 +218,38 @@ in
     };
   };
 
+  # Walker launcher backend + GApplication daemon (auto-restarts on crash, logs to journalctl --user)
+  systemd.user.services.elephant = {
+    Unit = {
+      Description = "Elephant launcher backend for Walker";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+    Service = {
+      Type = "simple";
+      ExecStart = "${pkgs.elephant}/bin/elephant";
+      Restart = "on-failure";
+      RestartSec = 1;
+    };
+  };
+
+  systemd.user.services.walker = {
+    Unit = {
+      Description = "Walker application launcher service";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" "elephant.service" ];
+      Wants = [ "elephant.service" ];
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+    Service = {
+      Type = "simple";
+      ExecStart = "${pkgs.walker}/bin/walker --gapplication-service";
+      Restart = "on-failure";
+      RestartSec = 1;
+    };
+  };
+
   # Automatically register/remove ~/Apps/*.AppImage in ~/.local/share/applications/ for Walker
   systemd.user.services.sync-appimages = {
     Unit = {
