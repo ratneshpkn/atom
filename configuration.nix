@@ -52,7 +52,9 @@ in
     efiSupport = true;
     device = "nodev";
     useOSProber = true;
-    configurationLimit = 3;
+    # Keep 8 GRUB entries (generations sharing a kernel deduplicate in /boot,
+    # keeping the 256MB shared EFI partition safe from filling up).
+    configurationLimit = 8;
     gfxmodeEfi = "1920x1200";
     theme = grub-theme-velvet;
   };
@@ -306,7 +308,7 @@ in
   nix.gc = {
     automatic = true;
     dates = "daily";
-    options = "--delete-older-than 7d";
+    options = "--delete-older-than 14d";
   };
 
   system.stateVersion = "25.11";
