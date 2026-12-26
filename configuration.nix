@@ -64,6 +64,10 @@ in
   };
   boot.supportedFilesystems = [ "ntfs" "exfat" ];
   
+  # Fast parallel systemd stage-1 initrd + zstd compression (cuts initrd + udev boot time)
+  boot.initrd.systemd.enable = true;
+  boot.initrd.compressor = "zstd";
+
   # 6.18 LTS: MT7922 BT fix e3ac0d9f1a20 needs >= 6.18.33; 26.05 ships 6.18.44.
   boot.kernelPackages = pkgs.linuxPackages_6_18;
   # Kernel-level Windows NT thread sync for GE-Proton 11+ (lower CPU overhead & better 1% lows).
