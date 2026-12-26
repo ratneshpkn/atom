@@ -50,9 +50,7 @@ in
     { device = "/var/lib/swapfile"; size = 24 * 1024; }
   ];
   boot.resumeDevice = config.fileSystems."/".device;
-  boot.kernelParams = [
-    "amdgpu.ppfeaturemask=0xffffffff"
-  ] ++ lib.optional (builtins.pathExists /etc/nixos/resume-offset)
+  boot.kernelParams = lib.optional (builtins.pathExists /etc/nixos/resume-offset)
     "resume_offset=${builtins.readFile /etc/nixos/resume-offset}";
 
 

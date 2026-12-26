@@ -63,9 +63,11 @@ in
   boot.kernelModules = [ "ntsync" ];
   hardware.enableRedistributableFirmware = true;
 
-  boot.kernelParams = [
-    "pcie_aspm.policy=powersave"
-  ];
+  # Avoid multi-GB core dumps stalling the system when browser/Electron tabs crash
+  systemd.coredump.settings.Coredump = {
+    Storage = "none";
+    ProcessSizeMax = 0;
+  };
 
   fileSystems."/mnt/windows" = {
     device = "/dev/disk/by-label/OS";
