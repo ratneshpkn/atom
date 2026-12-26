@@ -137,7 +137,9 @@ in
     serviceConfig = {
       Type = "oneshot";
       ExecStart = pkgs.writeShellScript "g14-power-tune" ''
-        ${pkgs.asusctl}/bin/asusctl -c 85 || true
+        ${pkgs.asusctl}/bin/asusctl battery limit 85 || true
+        ${pkgs.asusctl}/bin/asusctl profile set -a Balanced || true
+        ${pkgs.asusctl}/bin/asusctl profile set -b Quiet || true
         AC_ONLINE=$(cat /sys/class/power_supply/AC0/online 2>/dev/null || cat /sys/class/power_supply/ACAD/online 2>/dev/null || echo 1)
         if [ "$AC_ONLINE" = "0" ]; then
           echo 0 > /sys/devices/system/cpu/cpufreq/boost 2>/dev/null || true
