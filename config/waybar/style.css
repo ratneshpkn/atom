@@ -50,6 +50,14 @@
 #custom-temperature.warm { color: @warning; }
 #custom-temperature.hot  { color: @error; }
 
+#custom-update.hidden {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+#custom-update.update { color: @accent; }
+
 #tray {
   margin-right: 16px;
 }

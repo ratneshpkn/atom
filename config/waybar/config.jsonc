@@ -15,6 +15,7 @@
     "battery",
     "custom/brightness",
     "custom/temperature",
+    "custom/update",
     "custom/clock"
   ],
   "hyprland/workspaces": {
@@ -52,6 +53,12 @@
     "return-type": "json",
     "interval": 5,
     "format": "󰔏 {}"
+  },
+  "custom/update": {
+    "exec": "nixos-update-check status",
+    "return-type": "json",
+    "interval": 60,
+    "tooltip": true
   },
   "custom/brightness": {
     "format": "󰃠",

@@ -129,6 +129,7 @@ in
     curl
     xdg-terminal-exec
     libsecret
+    libnotify
     udiskie
     squashfsTools
   ];
@@ -230,6 +231,29 @@ in
       Restart = "on-failure";
       RestartSec = 2;
     };
+  };
+
+  # Periodically check whether flake.lock is behind nixpkgs/home-manager upstream
+  systemd.user.services.nixos-update-check = {
+    Unit = {
+      Description = "Check for NixOS and home-manager updates";
+    };
+    Service = {
+      Type = "oneshot";
+      Environment = "PATH=${lib.makeBinPath [ pkgs.bash pkgs.curl pkgs.git pkgs.jq pkgs.libnotify pkgs.coreutils ]}";
+      ExecStart = "${config.home.homeDirectory}/.config/scripts/nixos-update-check check";
+    };
+  };
+
+  systemd.user.timers.nixos-update-check = {
+    Unit.Description = "Periodically check for NixOS and home-manager updates";
+    Timer = {
+      OnCalendar = "*-*-* 00,06,12,18:00:00";
+      OnStartupSec = "1m";
+      Persistent = true;
+      RandomizedDelaySec = "15m";
+    };
+    Install.WantedBy = [ "timers.target" ];
   };
 
   xdg.configFile = let

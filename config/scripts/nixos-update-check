@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# Check whether the locked nixpkgs / home-manager inputs are behind upstream.
+#   check  - query upstream, update ~/.cache/nixos-update-check.json, notify once
+#   status - print Waybar JSON from the cached result (no network access)
+set -euo pipefail
+
+mode="${1:-check}"
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
+cache="$cache_dir/nixos-update-check.json"
+
+script_dir=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)
+lock="$script_dir/../../flake.lock"
+if [ ! -r "$lock" ] && [ -r /etc/nixos/flake-root ]; then
+  lock="$(cat /etc/nixos/flake-root)/flake.lock"
+fi
+
+status() {
+  if [ ! -r "$cache" ]; then
+    jq -n '{text:"",tooltip:"",class:"hidden"}'
+    return 0
+  fi
+
+  if [ "$(jq -r '.update_available // false' "$cache")" != true ]; then
+    jq -n '{text:"",tooltip:"",class:"hidden"}'
+    return 0
+  fi
+
+  local lines=("NixOS update available")
+  if [ "$(jq -r '.nixpkgs_update // false' "$cache")" = true ]; then
+    lines+=("nixpkgs: $(jq -r '.nixpkgs_current[0:7]' "$cache") → $(jq -r '.nixpkgs_available[0:7]' "$cache")")
+  fi
+  if [ "$(jq -r '.home_manager_update // false' "$cache")" = true ]; then
+    lines+=("home-manager: $(jq -r '.home_manager_current[0:7]' "$cache") → $(jq -r '.home_manager_available[0:7]' "$cache")")
+  fi
+  lines+=("Run: nix flake update && ./install.sh")
+
+  local tooltip
+  tooltip=$(printf '%s\n' "${lines[@]}")
+  jq -n --arg tooltip "$tooltip" '{text:"󰚰",tooltip:$tooltip,class:"update"}'
+}
+
+check() {
+  if [ ! -r "$lock" ]; then
+    echo "nixos-update-check: cannot read lock file: $lock" >&2
+    return 1
+  fi
+
+  local cur_nixpkgs nixpkgs_ref cur_hm hm_owner hm_repo hm_ref
+  cur_nixpkgs=$(jq -r '.nodes.nixpkgs.locked.rev // empty' "$lock")
+  nixpkgs_ref=$(jq -r '.nodes.nixpkgs.original.ref // "nixos-26.11"' "$lock")
+  cur_hm=$(jq -r '.nodes["home-manager"].locked.rev // empty' "$lock")
+  hm_owner=$(jq -r '.nodes["home-manager"].original.owner // "nix-community"' "$lock")
+  hm_repo=$(jq -r '.nodes["home-manager"].original.repo // "home-manager"' "$lock")
+  hm_ref=$(jq -r '.nodes["home-manager"].original.ref // "release-26.11"' "$lock")
+
+  local old_nixpkgs_available="" old_hm_available="" old_notified=""
+  if [ -r "$cache" ]; then
+    old_nixpkgs_available=$(jq -r '.nixpkgs_available // empty' "$cache" 2>/dev/null || true)
+    old_hm_available=$(jq -r '.home_manager_available // empty' "$cache" 2>/dev/null || true)
+    old_notified=$(jq -r '.notified_for // empty' "$cache" 2>/dev/null || true)
+  fi
+
+  local new_nixpkgs="" new_hm=""
+  new_nixpkgs=$(curl -fsSL --max-time 15 \
+    "https://channels.nixos.org/${nixpkgs_ref}/git-revision" 2>/dev/null |
+    tr -d '[:space:]' || true)
+  if [[ ! "$new_nixpkgs" =~ ^[0-9a-f]{40}$ ]]; then
+    new_nixpkgs="$old_nixpkgs_available"
+  fi
+
+  new_hm=$(timeout 20 git ls-remote "https://github.com/${hm_owner}/${hm_repo}.git" \
+    "refs/heads/${hm_ref}" 2>/dev/null | cut -f1 | head -n1 || true)
+  if [[ ! "$new_hm" =~ ^[0-9a-f]{40}$ ]]; then
+    new_hm="$old_hm_available"
+  fi
+
+  if [ -z "$new_nixpkgs" ] && [ -z "$new_hm" ]; then
+    # Offline on first run; keep waiting for the next timer tick.
+    return 0
+  fi
+
+  local nixpkgs_update=false hm_update=false update_available=false
+  if [ -n "$new_nixpkgs" ] && [ "$new_nixpkgs" != "$cur_nixpkgs" ]; then
+    nixpkgs_update=true
+  fi
+  if [ -n "$new_hm" ] && [ "$new_hm" != "$cur_hm" ]; then
+    hm_update=true
+  fi
+  if [ "$nixpkgs_update" = true ] || [ "$hm_update" = true ]; then
+    update_available=true
+  fi
+
+  local available_key="" notified_for="$old_notified"
+  if [ "$update_available" = true ]; then
+    available_key="${new_nixpkgs}:${new_hm}"
+  else
+    notified_for=""
+  fi
+
+  mkdir -p "$cache_dir"
+  local tmp
+  tmp=$(mktemp "$cache.XXXXXX")
+  jq -n \
+    --argjson checked_at "$(date +%s)" \
+    --arg nixpkgs_current "$cur_nixpkgs" \
+    --arg nixpkgs_available "$new_nixpkgs" \
+    --arg home_manager_current "$cur_hm" \
+    --arg home_manager_available "$new_hm" \
+    --argjson nixpkgs_update "$nixpkgs_update" \
+    --argjson home_manager_update "$hm_update" \
+    --argjson update_available "$update_available" \
+    --arg notified_for "$notified_for" \
+    '{checked_at:$checked_at,
+      nixpkgs_current:$nixpkgs_current,
+      nixpkgs_available:$nixpkgs_available,
+      home_manager_current:$home_manager_current,
+      home_manager_available:$home_manager_available,
+      nixpkgs_update:$nixpkgs_update,
+      home_manager_update:$home_manager_update,
+      update_available:$update_available,
+      notified_for:$notified_for}' >"$tmp"
+  mv "$tmp" "$cache"
+
+  if [ -n "$available_key" ] && [ "$available_key" != "$old_notified" ]; then
+    local lines=("NixOS update available")
+    if [ "$nixpkgs_update" = true ]; then
+      lines+=("nixpkgs: ${cur_nixpkgs:0:7} → ${new_nixpkgs:0:7}")
+    fi
+    if [ "$hm_update" = true ]; then
+      lines+=("home-manager: ${cur_hm:0:7} → ${new_hm:0:7}")
+    fi
+    lines+=("Run: nix flake update && ./install.sh")
+    local body
+    body=$(printf '%s\n' "${lines[@]}")
+    if notify-send -a "NixOS Updates" -u normal "NixOS update available" "$body"; then
+      notified_for="$available_key"
+      tmp=$(mktemp "$cache.XXXXXX")
+      jq --arg notified_for "$notified_for" '.notified_for = $notified_for' "$cache" >"$tmp"
+      mv "$tmp" "$cache"
+    fi
+  fi
+}
+
+case "$mode" in
+  check) check ;;
+  status) status ;;
+  *)
+    echo "usage: ${0##*/} {check|status}" >&2
+    exit 2
+    ;;
+esac
